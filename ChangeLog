@@ -1,3 +1,9 @@
+2000-07-10  Ben Wing  <ben@xemacs.org>
+
+	* find-func.el (find-function-regexp): augment to include various
+	define-* constructs for functions.
+	(find-variable-regexp): likewise.
+
 2000-03-04  Martin Buchholz  <martin@xemacs.org>
 
 	* profile.el: Doc fixes.

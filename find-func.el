@@ -76,7 +76,7 @@
   :group 'lisp)
 
 (defcustom find-function-regexp
-  "^\\s-*(def[^cgv\W]\\w+\\*?\\s-+%s\\(\\s-\\|$\\)"
+  "^\\s-*(\\(def[^cgv\W]\\w+\\*?\\|define-function\\|define-obsolete-function-alias\\|define-compatible-function-alias\\|define-derived-mode\\)\\s-+%s\\(\\s-\\|$\\)"
 "The regexp used by `find-function' to search for a function
 definition.  Note it must contain a `%s' at the place where `format'
 should insert the function name.  The default value avoids `defconst',
@@ -87,7 +87,7 @@ Please send improvements and fixes to the maintainer."
   :group 'find-function)
 
 (defcustom find-variable-regexp
-  "^\\s-*(def[^uma\W]\\w+\\*?\\s-+%s\\(\\s-\\|$\\)"
+  "^\\s-*(\\(def[^uma\W]\\w+\\*?\\|define-obsolete-variable-alias\\|define-compatible-variable-alias\\)\\s-+%s\\(\\s-\\|$\\)"
   "The regexp used by `find-variable' to search for a variable definition.
 It should match right up to the variable name.  The default value
 avoids `defun', `defmacro', `defalias', `defadvice'.
