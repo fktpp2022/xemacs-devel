@@ -1,0 +1,2132 @@
+\input texinfo
+
+@c patcher.texi --- Patcher documentation
+
+@c Copyright (C) 2002 Didier Verna.
+
+@c PRCS: $Id$
+
+@c Author:        Didier Verna <didier@lrde.epita.fr>
+@c Maintainer:    Didier Verna <didier@lrde.epita.fr>
+@c Created:       Sun Apr 21 21:34:06 2002 under XEmacs 21.5 (beta 1)
+@c Last Revision: Tue May 14 16:40:54 2002
+
+@c This file is part of Patcher.
+
+@c Patcher is free software; you can redistribute it and/or modify
+@c it under the terms of the GNU General Public License as published by
+@c the Free Software Foundation; either version 2 of the License, or
+@c (at your option) any later version.
+
+@c Patcher is distributed in the hope that it will be useful,
+@c but WITHOUT ANY WARRANTY; without even the implied warranty of
+@c MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+@c GNU General Public License for more details.
+
+@c You should have received a copy of the GNU General Public License
+@c along with this program; if not, write to the Free Software
+@c Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+
+@c Commentary:
+
+@c Contents management by FCM version 0.1-b2.
+
+
+@c %** start of header
+@setfilename patcher.info
+@settitle Patcher
+@setchapternewpage odd
+@setcontentsaftertitlepage
+@dircategory Emacs
+@direntry
+* Patcher: (patcher). Automatic archive-based projects maintenance.
+@end direntry
+@c %** end of header
+
+
+@c ====================================================================
+@c Definitions
+@c ====================================================================
+@set VERSION 3.1
+@set COPYRIGHT_DATE 1999-2002
+
+
+
+@c ====================================================================
+@c Copyright
+@c ====================================================================
+@ifinfo
+This file contains the documentation for Patcher version
+@value{VERSION}, an XEmacs package for automating the maintenance of
+archive-based projects.
+
+Copyright @copyright{} @value{COPYRIGHT_DATE} Didier Verna.
+
+Permission is granted to make and distribute verbatim copies of this
+manual provided the copyright notice and this permission notice are
+preserved on all copies.
+
+@ignore
+Permission is granted to process this file through TeX and print the
+result, provided that the printed document carries a copying permission
+notice identical to this one except for the removal of this paragraph
+(this paragraph not being relevant to the printed manual).
+
+@end ignore
+Permission is granted to copy and distribute modified versions of this
+manual under the conditions for verbatim copying, provided that the
+entire resulting derived work is distributed under the terms of a
+permission notice identical to this one.
+
+Permission is granted to copy and distribute translations of this manual
+into another language, under the above conditions for modified versions,
+except that this permission notice may be stated in a translation
+approved by the Free Software Foundation.
+@end ifinfo
+
+
+
+@c ====================================================================
+@c Title Page
+@c ====================================================================
+@titlepage
+@title Patcher
+@subtitle Automatic archive-based projects maintenance from within XEmacs
+@subtitle Version @value{VERSION}
+@author Didier Verna <@email{didier@@xemacs.org}>
+@page
+@vskip 0pt plus 1filll
+Copyright @copyright{} @value{COPYRIGHT_DATE} Didier Verna.
+
+Permission is granted to make and distribute verbatim copies of this
+manual provided the copyright notice and this permission notice are
+preserved on all copies.
+
+Permission is granted to copy and distribute modified versions of this
+manual under the conditions for verbatim copying, provided that the
+entire resulting derived work is distributed under the terms of a
+permission notice identical to this one.
+
+Permission is granted to copy and distribute translations of this manual
+into another language, under the above conditions for modified versions,
+except that this permission notice may be stated in a translation
+approved by the Free Software Foundation.
+@end titlepage
+
+
+
+@c ====================================================================
+@c Master menu
+@c ====================================================================
+@ifnottex
+@node Top, Copying, , (dir)
+@comment  node-name,  next,  previous,  up
+@top Patcher
+
+Patcher is an XEmacs package designed to automate and ease the
+maintenance of archive-based projects. It provides assistance in
+building, reporting and committing patches, as well as in handling the
+corresponding ChangeLog entries, for example by creating skeletons.
+
+This info file documents Patcher version @value{VERSION}.
+
+@menu
+* Copying::          The GNU General Public License
+* Introduction::     What Patcher is all about
+* Distribution::     How to obtain and install Patcher
+* Requirements::     What you need to get Patcher running
+* Quick Start::      For the brave and the impatient
+* User Manual::      A step-by-step guide to using Patcher
+* Reference Manual:: Hiding the information you're looking for
+* Variables Index::
+* Functions Index::
+* Keystrokes Index::
+@end menu
+
+Patcher is developed by Didier Verna @email{didier@@xemacs.org}.
+
+@end ifnottex
+
+
+
+@c ====================================================================
+@c Copying
+@c ====================================================================
+@node Copying, Introduction, Top, Top
+@comment  node-name,  next,  previous,  up
+@unnumbered Copying
+
+Patcher is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation; either version 2 of the License, or (at your
+option) any later version.
+
+Patcher is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+
+
+@c ====================================================================
+@c Introduction
+@c ====================================================================
+@node Introduction, Distribution, Copying, Top
+@comment  node-name,  next,  previous,  up
+@chapter Introduction
+
+When a project becomes important in size, or when the development is
+performed cooperatively by several people across the Internet, it is a
+common practice to help maintaining it by using a development control
+system. Such tools (CVS, PRCS, to name a few) usually work by maintaining
+a centralized project archive (also called a repository) that keeps
+track of the history of the changes, lets you develop different
+"branches" at the same time and perform operations like merges between
+these different project branches.
+
+In such "archive-based" maintenance models, making the project evolve
+usually involves repeatedly the same few steps, some of which can be
+tedious: you work on your local copy of the project; once you're
+satisfied with your changes, you create a patch by diffing your local
+copy against the project's archive; maybe you then construct the
+ChangeLog entries. Finally, you propose your changes by sending a mail
+to the developers list with your patch and the ChangeLog entries
+included, hoping that your proposition will be accepted. If you're one
+of the maintainers, you will still probably send the message to the
+list, simply announcing the modification, and immediately commit the
+patch with an informative log message.
+
+Patcher is an XEmacs package designed to automate this process. Patcher
+can't work on the project for you. However, as soon as you give it some
+basic knowledge on the project structure and repository, it can
+automatically build a patch by comparing your local copy with the
+repository, create ChangeLog entries, prepare a mail announcing the
+changes, and even commit the patch for you with a informative log
+message. All of this is done in just a few keystrokes. Additionally,
+Patcher can (when that's possible) perform some sanity checks, like
+verifying that your local copy is up-to-date, that you did not forget
+some ChangeLog entries, that the commit operation went well and so on.
+
+If you're brave and impatient, and want to start using the basics of
+Patcher as soon as possible, see @ref{Quick Start}. It is recommended to
+read it anyway, since it gives an overview of how Patcher works. If you
+know the basics and now want a more detailed guide, see @ref{User
+Manual}. If you're an advanced user and need a particular piece of
+information, see @ref{Reference Manual}.
+
+Enjoy using Patcher !
+
+
+
+@c ====================================================================
+@c Distribution
+@c ====================================================================
+@node Distribution, Requirements, Introduction, Top
+@comment  node-name,  next,  previous,  up
+@chapter Distribution
+
+Patcher is available either as a stand-alone package, or as part of the
+standard @file{xemacs-devel} XEmacs package.
+
+You can get @file{xemacs-devel} it in three different ways:
+@itemize @bullet
+@item
+You can install @file{xemacs-devel} from within XEmacs via the package
+user interface (accessible from the @samp{Tools} menu or via @kbd{M-x
+list-packages}).
+
+@item
+You can also download the @file{xemacs-devel-<version>-pkg.tar.gz}
+tarball from @uref{ftp://ftp.xemacs.org/pub/xemacs/packages/}, and
+unpack it where you put the other packages.
+
+@item
+@file{xemacs-devel} sources are available from XEmacs's CVS repository.
+The module name is @samp{xemacs-devel}. See
+@uref{http://www.xemacs.org/Develop/cvsaccess.html} for more information
+about XEmacs's CVS repository.
+@end itemize
+
+
+I also provide Patcher as a stand-alone package. This is mainly for my
+personal usage (when developing and debugging new versions) but you
+might want to use it if you're not interested in the rest of
+@file{xemacs-devel}. The stand-alone version of Patcher can be found at
+@uref{http://www.lrde.epita.fr/~didier/comp/development/software.php/}.
+You will also find different inlined versions of this documentation at
+that place.
+
+
+
+@c ====================================================================
+@c Requirements
+@c ====================================================================
+
+@node Requirements, Quick Start, Distribution, Top
+@comment  node-name,  next,  previous,  up
+@chapter Requirements
+
+Patcher currently works only with XEmacs 21.4 or later. I'm not sure it
+works with earlier versions of XEmacs, but I'm sure it does @strong{not}
+work with GNU Emacs (see below).
+
+Patcher might also has some other requirements, depending on how you use
+it:
+
+@itemize @bullet
+@item
+If you let Patcher create ChangeLogs for you (@pxref{ChangeLogs
+Handling}), you will need the @file{add-log} library from the
+@file{xemacs-base} package, version 1.48 or later, installed on your
+system. That's actually the may reason for Patcher not being able to run
+in GNU Emacs, though I have not tried to port it yet.
+
+@item
+If you want to send mails from Patcher (@pxref{Mail Methods}), you will
+need a mail agent. Patcher currently supports @file{compose-mail}, and
+@file{sendmail}, @file{message} as well as @file{Gnus} natively.
+@end itemize
+
+
+
+@c ====================================================================
+@c Quick Start
+@c ====================================================================
+@node Quick Start, User Manual, Requirements, Top
+@comment  node-name,  next,  previous,  up
+@chapter Quick Start
+
+In this chapter, we will quickly setup the basic Patcher configuration
+for hacking on XEmacs. Adapt the example as you wish. Let's make some
+assumptions first:
+
+@itemize @bullet
+@item
+You own a computer.
+
+@item
+You have the @file{add-log} library from the @file{xemacs-base} package,
+version 1.48 or later, installed on your system.
+
+@item
+You're using XEmacs from the CVS repository.
+
+@item
+Your local copy of the repository is located in
+@file{/usr/local/src/XEmacs-21.5}.
+
+@item
+Your local copy of the repository is up-to-date, but you've done some
+hacking in the sources that you'd like to submit.
+
+@item
+Since you're lazy, you didn't write the ChangeLog entries yet.
+@end itemize
+
+
+@menu
+* Setting up Patcher::     Making Patcher aware of your project
+* Calling Patcher::        Preparing a patch and a message
+* Filling the ChangeLogs:: Patcher only creates skeletons
+* Filling the Message::    You should insert the ChangeLog entries
+* Committing the Patch::   Applying your modifications to the archive
+* Sending the Message::    Telling people about your modifications
+@end menu
+
+
+@c The Project Descriptor =============================================
+@node Setting up Patcher, Calling Patcher, Quick Start, Quick Start
+@comment  node-name,  next,  previous,  up
+@section Setting up Patcher
+
+The first thing to do is instruct patcher to handle your "XEmacs"
+project. Put this in your .emacs:
+
+@lisp
+(setq patcher-projects
+      '(("XEmacs" "/usr/local/src/XEmacs-21.5"
+         :to-adress "xemacs-patches@@xemacs.org")
+        ))
+@end lisp
+
+@vindex patcher-projects
+As you can imagine, @code{patcher-projects} is a user option in which
+you store information about the projects you want to manage with
+Patcher. It is actually a list of what's called @dfn{project descriptors}.
+Here's the meaning of the only project descriptor we have in the example
+above: we have a project named "XEmacs", located in
+@file{/usr/local/src/XEmacs-21.5} and for which emails should be sent to
+@email{xemacs-patches@@xemacs.org}.
+
+Note the particular syntax for specifying the mailing address. This is
+what's called a @dfn{project option}. Contrary to the project's name and
+directory, which are mandatory and always appear as the first and second
+elements of a project descriptor, project options are optional and can
+appear in any order.
+
+
+@c Calling Patcher ====================================================
+@node Calling Patcher, Filling the ChangeLogs, Setting up Patcher, Quick Start
+@comment  node-name,  next,  previous,  up
+@section Calling Patcher
+
+Now you want to build a patch with your changes, and prepare a message
+to submit them. The way Patcher works is currently to setup the message
+first, and then to control all subsequent operations from there. In
+other words, to create a patch, you actually ask Patcher to prepare a
+mail. Type this:
+
+@lisp
+M-x patcher-mail
+@end lisp
+
+@findex patcher-mail
+Calling this function will first prompt you (with completion) for a
+project name (the first element of each project descriptor, remember ?).
+We currently only have an "XEmacs" project, so hitting @kbd{TAB} will
+directly fill the minibuffer in with the only possibility. Then, you're
+prompted for a subject line that will be used in the mail. Say something
+sensible.
+
+Three operations are now executed in turn:
+
+@enumerate
+@item
+@vindex :to-address
+Patcher prepares a mail buffer. The message will be sent to the address
+you specified with the @code{:to-address} project option, and the
+subject line now reads "[PATCH] something sensible".
+
+@item
+Patcher now builds the patch. The command used to do this is @samp{cvs
+-q diff -u} (this is also a project option). Upon successful completion
+of this command (we will assume that's indeed the case), the patch is
+inserted into the mail buffer. Some information about the patch is
+provided just above it (the command used, the files affected and so on).
+
+@item
+Finally, Patcher generates ChangeLog skeletons from what it understands
+of the patch. This involves visiting the appropriate ChangeLog files,
+and creating initial entries.
+@end enumerate
+
+
+@c Filling the ChangeLogs =============================================
+@node Filling the ChangeLogs, Filling the Message, Calling Patcher, Quick Start
+@comment  node-name,  next,  previous,  up
+@section Filling the ChangeLogs
+
+Patcher has just created initial ChangeLog entries for you. You must now
+browse through the ChangeLog file(s) and fill the entries as you see
+fit. Once you're done, you can very well save the ChangeLog buffers.
+However, don't kill them ! Don't even think about it. Patcher still
+needs them. Now, please return to the mail buffer.
+
+
+@c Inserting the ChangeLog entries ====================================
+@node Filling the Message, Committing the Patch, Filling the ChangeLogs, Quick Start
+@comment  node-name,  next,  previous,  up
+@section Filling the message
+
+Now that you're satisfied with your ChangeLog entries and you've
+returned to the mail buffer, you want to write some explanation text in
+the message. I'll let you do that. You also want to insert the ChangeLog
+entries corresponding to your patch, since they are usually much more
+readable than the patch itself.
+
+@findex patcher-insert-change-logs
+@kindex C-c C-p i
+Inserting your ChangeLog entries in the mail buffer is as simple as
+typing @samp{C-c C-p i}. This actually calls the function
+@code{patcher-insert-change-logs}, which places them just above the
+patch, with a short information line (per ChangeLog file) on top.
+
+
+@c Committing the Patch ===============================================
+@node Committing the Patch, Sending the Message, Filling the Message, Quick Start
+@comment  node-name,  next,  previous,  up
+@section Committing the Patch
+
+If you have commit access to your project, you should read this.
+Otherwise, you may directly see @ref{Sending the Message}.
+
+Committing your changes involves three steps: preparing the commit
+command, preparing the commit log message, and actually committing the
+changes. Although Patcher can do all of this in one shot, it lets you
+control each step by default.
+
+@findex patcher-commit-change
+@kindex C-c C-p c
+In order to start the commit process, simply type @samp{C-c C-p c}. This
+calls the function @code{patcher-commit-change}. Welcome to a new
+buffer, the @code{*Patcher Log Message*} buffer. This buffer lets you
+edit the log message that will accompany your commit. Note that the
+message is initialized with the subject line of your mail. This is also
+a project option.
+
+@findex patcher-logmsg-commit
+@kindex C-c C-c
+Once you're satisfied with the log message, type @samp{C-c C-c}. This
+calls the function @code{patcher-logmsg-commit}, which computes the
+commit command to use. The command is displayed in a special buffer, the
+@code{*Patcher Commit Command*} buffer. The default commit command is
+@samp{cvs commit}, which of course is also a project option. Note that
+Patcher stores the log message in a temporary file and uses the
+@option{-F} @kbd{cvs commit} option. Finally, note that Patcher has
+automatically appended the affected ChangeLog files to the commit
+command.
+
+At this point, you have the opportunity to abort the commit operation.
+Otherwise, answer positively and the commit will be executed. If you had
+not previously saved the ChangeLog files, Patcher will do it for you
+just before committing.
+
+
+@c Sending the Message ================================================
+@node Sending the Message, , Committing the Patch, Quick Start
+@comment  node-name,  next,  previous,  up
+@section Sending the Message
+
+Sending the message has actually nothing to do with Patcher. It depends
+on the method you use for sending mails, but will usually be done via a
+@samp{C-c C-c} command of some sort. On thing to note however: if you've
+committed your changes via Patcher, the message has been slightly
+modified: the subject line now reads "[COMMIT] something sensible"
+instead of "[PATCH] @dots{}", and a short commit notice has been inserted
+just at the beginning of the message's body.
+
+That's it. That was easy. Congratulations on your first shot at Patcher,
+anyway ! Of course, Patcher is much more powerful and customizable than
+what has been described in this chapter. For a complete documentation on
+how to use and customize Patcher, please refer to @ref{User Manual}.
+
+
+
+@c ====================================================================
+@c User Manual
+@c ====================================================================
+@node User Manual, Reference Manual, Quick Start, Top
+@comment  node-name,  next,  previous,  up
+@chapter User Manual
+
+This chapter provides a step-by-step guide to using Patcher. Everything
+there is to know about Patcher is here, but the features are introduced
+progressively.
+
+All user options that are going to be presented in this manual can be
+found in the @code{patcher} customization group, or a subgroup of it.
+
+@menu
+* Project Descriptors::  The project specification mechanism
+* Mail Preparation::     Customizing Patcher messages
+* Patch Generation::     Specifying how a patch is to be constructed
+* ChangeLogs Handling::  How Patcher behaves with respect to ChangeLogs
+* Project Check In::     Committing your changes from Patcher
+* Mail Sending::         Sending the message and cleaning up the place
+* Error Handling::       Tracking when commands fail
+* Subprojects Handling:: Defining permanent subprojects
+@end menu
+
+@ignore
+The manual is currently organized in a rather sequential way: one
+chapter for source patches, one for ChangeLogs. This might not be the
+best way to do it. Another way is to split the information in terms of
+patch/ChangeLog creation, and Patch/ChangeLog appearance in messages.
+@end ignore
+
+@c Project Descriptors ================================================
+@node Project Descriptors, Mail Preparation, User Manual, User Manual
+@comment  node-name,  next,  previous,  up
+@section Project Descriptors
+
+@vindex patcher-projects
+Projects specifications are stored in the @code{patcher-projects} user
+option. This variable is actually a list of @dfn{project descriptors}. Each
+project descriptor has the following form: @samp{(@var{NAME} @var{DIR}
+@var{:OPTION} @var{VALUE} @dots{})}
+
+@vindex :to-address
+@var{NAME} is a string naming your project, @var{DIR} is a string
+specifying the directory in which it resides. The remainder of a project
+descriptor is a sequence of zero or more option/value pairs. All option
+names start with a colon. The type of the value depends on the
+corresponding option. For example, there is a project option named
+@code{:to-address}, whose value should be a string giving the email
+address to which you want to send Patcher messages.
+
+@vindex patcher-default-to-address
+@vindex :to-address
+For each existing project option, Patcher also has a fallback user
+option with a default value that would be shared among all (or some of)
+your projects. The name of the fallback variable is obtained by
+replacing the colon in the project option's name with the prefix
+@code{patcher-default-}. For example, the variable corresponding to the
+@code{:to-address} project option is named
+@code{patcher-default-to-address}.
+
+@vindex :inheritance
+There is a special project option called @code{:inheritance}. This
+option must be a list of strings which correspond to project names. The
+inheritance of a project defines a list of projects from which to
+inherit options. Note that this project option is special in the sense
+that it doesn't have a corresponding fallback variable (that would be
+meaningless).
+
+When Patcher needs the value of a particular option, it first looks in
+the project descriptor to see if the option is given. If that fails, it
+recursively looks in the options of all inherited projects. If that
+still fails, it finally falls back to the value given in the
+corresponding fallback variable.
+
+Note that a value of @code{nil} for a project option @strong{is} a real
+value. It does not mean that the option is unset. As a consequence, if
+Patcher finds a project option with a value of @code{nil}, it will use
+it, even if the fallback variable as a non @code{nil} value. This
+provides you with a way to annihilate default values for some projects.
+
+In the remainder of this manual, we will rarely mention the fallback
+variables again. When we introduce a new project option, just remember
+that it always has a corresponding fallback.
+
+
+@c Mail Preparation ===================================================
+@node Mail Preparation, Patch Generation, Project Descriptors, User Manual
+@comment  node-name,  next,  previous,  up
+@section Mail Preparation
+
+Patcher currently uses the mail buffers as "master" buffers for
+controlling all operations: building a patch, creating the ChangeLog
+entries, committing@dots{} all is done from the mail buffer.
+
+@findex patcher-mail
+To start using Patcher on a certain project, you call the function
+@samp{patcher-mail}. This function will interactively prompt you for the
+name of the project and for a (mail) subject line. Patcher starts
+working on the project (by first creating the patch) after the message
+is prepared. Because of this, we'll start by reviewing the mail-related
+customizations you might want to setup.
+
+@menu
+* Mail Methods::          Using a particular mailer
+* Message Customization:: Specifying initial contents for messages
+@end menu
+
+@node Mail Methods, Message Customization, Mail Preparation, Mail Preparation
+@comment  node-name,  next,  previous,  up
+@subsection Mail Methods
+
+@vindex patcher-default-mail-method
+@vindex :mail-method
+Since there are different mail packages working in XEmacs, Patcher
+supports different methods for preparing messages. You can specify the
+method you prefer thanks to the @code{:mail-method} project option. The
+value must be a symbol.
+
+@menu
+* Standard Mail Methods:: Patcher supports standard mail packages
+* Fake Mail Method::      Patcher supports not sending mails
+* Other Mail Methods::    Patcher supports everything
+@end menu
+
+@node Standard Mail Methods, Fake Mail Method, Mail Methods, Mail Methods
+@comment  node-name,  next,  previous,  up
+@subsubsection Standard Mail Methods
+
+@table @code
+@item compose-mail
+@findex compose-mail
+@findex patcher-mail-compose-mail
+@vindex mail-user-agent
+This is the default. It is implemented via the function
+@code{patcher-mail-compose-mail} which calls @code{compose-mail} to
+prepare the message. If you are not familiar with @samp{compose-mail},
+you might also want to throw an eye to the user option
+@code{mail-user-agent}. If your project does not specify an address to
+send the message to (@pxref{Message Customization}), it is prompted for.
+
+@item sendmail
+@findex mail
+@findex patcher-mail-sendmail
+A direct interface to the @code{mail} function from the @code{sendmail}
+package. It is implemented via the function
+@code{patcher-mail-sendmail}. If your project does not specify an
+address to send the message to (@pxref{Message Customization}), it is
+prompted for.
+
+@item message
+@findex message-mail
+@findex patcher-mail-message
+A direct interface to the @code{message-mail} function from the
+@code{message} library (it is part of @code{Gnus}). It is implemented
+via the function @code{patcher-mail-message}. If your project does not
+specify an address to send the message to (@pxref{Message
+Customization}), it is prompted for.
+
+@item gnus
+@findex gnus-post-news
+@findex patcher-mail-gnus
+A direct interface to the @code{gnus-post-news} function from the
+@code{Gnus} package (it can also send mails@dots{}). It is implemented
+via the function @code{patcher-mail-gnus}. This mail method is
+interesting when you maintain a special mail group for messages that you
+send with Patcher, most probably because they are sent to some
+mailing-list, such as @email{xemacs-patches@@xemacs.org}.
+
+@vindex patcher-default-gnus-group
+@vindex :gnus-group
+This method uses a Gnus group name and acts as if you had type @samp{C-u
+a} on that group in the @code{*Group*} buffer, hence honoring the group
+parameters and posting-styles. If your project does not specify a Gnus
+group name (@pxref{Message Customization}), it is prompted for.
+@end table
+
+This last mail method is special in the sense that it requires a running
+Gnus session to work. If that's needed, Patcher can start Gnus for you
+in several ways, according the following user options:
+
+@table @code
+@item patcher-mail-run-gnus
+@vindex patcher-mail-run-gnus
+If @code{nil}, Patcher will never start Gnus and abort the operation
+instead. If @code{t}, Patcher will always start Gnus when needed. If
+@code{'prompt}, Patcher will ask you what (you want) to do (this is the
+default).
+
+@item patcher-mail-run-gnus-other-frame
+@vindex patcher-mail-run-gnus-other-frame
+Used when Patcher has to start Gnus by itself. If @code{nil}, continue
+using the current frame. If @code{t}, start Gnus in another frame (this
+is the default). If @code{'follow}, start Gnus in another frame, and use
+this new frame to prepare the Patcher mail.
+@end table
+
+@node Fake Mail Method, Other Mail Methods, Standard Mail Methods, Mail Methods
+@comment  node-name,  next,  previous,  up
+@subsubsection Fake Mail Method
+
+@findex patcher-mail-fake
+At that point, you might be wondering why the mail method is a project
+option and not simply a user option, since you probably only use one
+mail agent at all. Right. But you might one day work on projects for
+which you don't need to send messages at all. This could happen if you
+start using Patcher on a project of your own for instance. For that
+reason, there is a @code{fake} mail method available. It is implemented
+via the @code{patcher-mail-fake} function and calls no particular mail
+user agent. Once you type @samp{C-c C-c} to virtually send the fake
+message, it only performs some cleanup.
+
+All right. But did we really need this fake method ? I mean, one could
+use the usual mail method, and simply not send the message at the end.
+Huh, yeah, ok@dots{} Actually, it is very probable that in a future
+release of Patcher, the mail buffer won't be the master buffer anymore,
+and mail sending will be just another optional step in the process. In
+that case, the mail method is likely to move away from project options
+to standard user options.
+
+@node Other Mail Methods, , Fake Mail Method, Mail Methods
+@comment  node-name,  next,  previous,  up
+@subsubsection Other Mail Methods
+
+@vindex :mail-method
+If you're not satisfied with the provided mail methods (but really, you
+should), you can provide your own. Here's what to do: set your
+@code{:mail-method} project option to, say, @code{foo}, and write your
+own function which must be named @code{patcher-mail-foo}.
+
+This function must take two arguments (a project descriptor and a string
+containing the subject of the message), and prepare a mail buffer. If
+you want to do this, you should see how it's done for the built-in
+methods.
+
+@node Message Customization, , Mail Methods, Mail Preparation
+@comment  node-name,  next,  previous,  up
+@subsection Message Customization
+
+When preparing a message, Patcher can fill some parts of it for you.
+Here's a list of mail-related project options.
+
+@table @code
+@item :to-address
+@vindex patcher-default-to-address
+@vindex :to-address
+The address to send messages to (a string). This option is used by all
+mail methods but @code{gnus} and @code{fake}. If not given, it is
+prompted when calling @code{patcher-mail}.
+
+@item :gnus-group
+@vindex patcher-default-gnus-group
+@vindex :gnus-group
+The Gnus group name to use for posting messages (a string). This option
+is only used by the @code{gnus} mail method. If not given, it is
+prompted for when calling @code{patcher-mail}.
+
+@item :subject-prefix
+@vindex patcher-default-subject-prefix
+@vindex :subject-prefix
+A prefix for the subject line of messages. It can be @code{nil} or a
+string. By default, "[PATCH]" is used. This part of subjects is never
+prompted for. A @samp{%n} occurring in this string will be replaced with
+the project name. Also, a space is inserted between the prefix and the
+remainder of the subject, when appropriate.
+
+@item :subject
+@vindex patcher-default-subject
+@vindex :subject
+A default value for prompted subjects (a string). A @samp{%n} occurring
+in this string will be replaced with the project name. Please note that
+this is used @strong{only} to provide a default value for prompted
+subjects. Subjects are @strong{always} prompted for.
+
+@item :mail-prologue
+A prologue to insert just at the top of a message body (a string).
+@end table
+
+@c Patch Generation ===================================================
+@node Patch Generation, ChangeLogs Handling, Mail Preparation, User Manual
+@comment  node-name,  next,  previous,  up
+@section Patch Generation
+
+Patcher creates patches by diffing your local copy of the project
+against the repository. This is done automatically after preparing a
+message, so you shouldn't normally bother to do it manually. That
+situation might still happen from time to time, like if you further
+modify the sources, or if the initial operation failed for some reason
+(@pxref{Error Handling}).
+
+@findex patcher-generate-diff
+@kindex C-c C-p d
+The way to (re)generate the patch manually is to call
+@code{patcher-generate-diff} from the mail buffer. This function is
+bound to @samp{C-c C-p d} in this buffer. You can both customize the
+diff command used to (re)generate the patch, and restrict the diff to a
+subset of the project's files.
+
+@menu
+* Diff Command::      Specifying the command to generate the patch
+* Patch Restriction:: Specifying the files affected by the patch
+* Patcher Instances:: You can have several instances of Patcher
+* Diff Prologue::     A header is inserted above the patch
+@end menu
+
+By the way, (re)generating the patch does not necessarily mean that it
+is directly inserted into the mail buffer. This also depends on the
+ChangeLogs behavior (@pxref{ChangeLogs Handling}).
+
+@node Diff Command, Patch Restriction, Patch Generation, Patch Generation
+@comment  node-name,  next,  previous,  up
+@subsection Diff Command
+
+@vindex patcher-default-diff-command
+@vindex :diff-command
+@findex patcher-mail
+The diff command used to generate the patch is specified by the
+@code{:diff-command} project option. By default, the command used is
+@samp{cvs -q diff -u}. You can also punctually change this command by
+calling @code{patcher-mail} or @code{patcher-generate-diff} with a
+prefix argument. Patcher will then prompt you for a new command and use
+it exclusively for this particular patch.
+
+@node Patch Restriction, Patcher Instances, Diff Command, Patch Generation
+@comment  node-name,  next,  previous,  up
+@subsection Patch Restriction
+
+Sometimes, you don't want to generate a global patch, but instead work
+on a subset of the project's files. Patcher understands this concept as
+working on a @dfn{subproject}.
+
+@findex patcher-mail-subproject
+Instead of calling @code{patcher-mail}, you rather call
+@code{patcher-mail-subproject}. This function behaves exactly like the
+former, except that it will also prompt you for the files affected by
+the patch. You can specify files as well as directories, use wildcards,
+just like you would construct a command line diff.
+
+Two important things are to be kept in mind when working on subprojects:
+@itemize @bullet
+@item
+It is not necessary (it is even forbidden) to specify the ChangeLog
+files. Patcher will automatically find them for you. In other words,
+only specify source files, not ChangeLog files.
+
+@item
+@findex patcher-mail
+@findex patcher-mail-subproject
+@findex patcher-generate-diff
+Don't mistake the prefix argument of @code{patcher-mail},
+@code{patcher-mail-subproject} and @code{patcher-generate-diff} as a way
+to specify files. It is not meant for that. It is meant only to
+temporarily modify the diff command itself, not the files to which it
+applies.
+@end itemize
+
+@vindex :diff-command
+When working on a subproject, Patcher uses the same diff command as the
+one used for the whole project, that is, the value of the
+@code{:diff-command} project option. In the case of a subproject
+however, Patcher has to know where to put the files on the command line
+(even if it's usually the last part of it). This is done with the special
+construct @samp{%f}: a @samp{%f} appearing in the diff command will be
+replaced with the specified files (and the computed ChangeLog files) for
+a subproject, and will simply be removed when working on the whole
+project.
+
+@vindex patcher-default-diff-command
+@vindex :diff-command
+As an example, given that the default diff command used by Patcher is
+@code{cvs -q diff -u}, you should know understand that the default value
+for @code{patcher-default-diff-command} is @samp{cvs -q diff -u %f}. Do
+you ?
+
+For a more advanced way of handling subprojects, see @ref{Subprojects
+Handling}.
+
+@node Patcher Instances, Diff Prologue, Patch Restriction, Patch Generation
+@comment  node-name,  next,  previous,  up
+@subsection Patcher Instances
+
+The concept of subprojects brings up the question of having Patcher
+working on different patches at the same time. It is possible under some
+conditions:
+
+@itemize @bullet
+@item
+You can have as many simultaneous Patcher instances as you want on
+different projects (you would not define two projects sharing the same
+directory, would you ?).
+
+@item
+You can have as many simultaneous Patcher instances as you want on the
+same project, as long as there is no overlapping between each subproject.
+@end itemize
+
+@node Diff Prologue, , Patcher Instances, Patch Generation
+@comment  node-name,  next,  previous,  up
+@subsection Diff Prologue
+
+Patcher can (and does) insert a special prologue just above a patch in
+the message in preparation. This prologue gives information such as the
+diff command used, the files affected and so on.
+
+@vindex patcher-default-diff-prologue-function
+@vindex :diff-prologue-function
+@findex patcher-default-diff-prologue
+The function used to generate this prologue can be specified with the
+@code{:diff-prologue-function} project option. A value of @code{nil}
+means don't insert any prologue. By default, the internal function
+@code{patcher-default-diff-prologue} is used. If you want to provide
+your own, here how to do it:
+
+Your function should take one (symbol) argument indicating the kind of
+diff, and perform insertion at current point in current buffer. The
+possible values for the argument are:
+
+@table @code
+@item sources
+indicates a source diff only,
+
+@item change-logs
+indicates a ChangeLog diff only,
+
+@item mixed
+indicates a diff on both source and ChangeLog files.
+@end table
+
+The following variables are bound (when appropriate) when this function
+is executed:
+
+@table @code
+@item name
+the name of the current Patcher project,
+@item source-diff
+the command used to create a source diff,
+@item change-log-diff
+the command used to create a ChangeLog diff,
+@item source-files
+sources files affected by the current patch,
+@item change-log-files
+ChangeLog files affected by the current patch.
+@end table
+
+
+@c ChangeLog Handling =================================================
+@node ChangeLogs Handling, Project Check In, Patch Generation, User Manual
+@comment  node-name,  next,  previous,  up
+@section ChangeLogs Handling
+
+ChangeLogs management in Patcher involves two aspects: how ChangeLog
+entries are created, and how they appear in the messages. Both aspects
+can be customized to suit your needs.
+
+@menu
+* ChangeLogs Updating::   How Patcher deals with ChangeLogs
+* ChangeLogs Appearance:: How ChangeLogs appear in messages
+* ChangeLogs Prologue::   A header is inserted above the ChangeLogs
+@end menu
+
+@node ChangeLogs Updating, ChangeLogs Appearance, ChangeLogs Handling, ChangeLogs Handling
+@comment  node-name,  next,  previous,  up
+@subsection ChangeLogs Action
+
+@vindex patcher-default-change-logs-updating
+@vindex :change-logs-updating
+The way Patcher deals with ChangeLogs is controlled via the
+@code{:change-logs-updating} project option. Its value must be a symbol
+from the following:
+
+@table @code
+@item automatic
+@findex patch-to-change-log
+This is the default. Each time you (re)generate a diff, Patcher
+(re)creates ChangeLog skeletons in the appropriate ChangeLog files, by
+analyzing the generated diff. You then have to fill the entries
+manually. @strong{Caution}: the diff analysis is not done by Patcher
+directly, but by the function @code{patch-to-change-log} from the
+@code{add-log} library from the @code{xemacs-base} package. Only
+standard diff and cvs diff output are currently supported, both in
+unified format. I hope however to extend this to other tools, PRCS in
+particular.
+
+@item manual
+Patcher assumes that you create ChangeLog entries manually, as you write
+code, so it won't create ChangeLogs skeletons. It is important to
+understand that in this situation, ChangeLog entries @strong{must} have
+been written @strong{before} you call Patcher. Patcher won't let you
+write them in the process.
+
+@item none
+The project doesn't have ChangeLog files. Patcher won't try to create
+ChangeLog entries, and won't expect that you have written some either.
+@end table
+
+@vindex patcher-default-change-logs-user-name
+@vindex :change-logs-user-name
+@vindex patcher-default-change-logs-user-mail
+@vindex :change-logs-user-mail
+@findex patch-to-change-log
+@vindex user-full-name
+@vindex user-mail-address
+If you're working in @code{automatic} updating mode, Patcher has two
+other project options that give you some control on the created entries:
+@code{:change-logs-user-name} and @code{:change-logs-user-mail}. As you
+might expect, these are strings defining your name and mail address for
+ChangeLog entries'headers. When not given, Patcher lets the function
+@code{patch-to-change-log} decide what to use (most probably what the
+variables @code{user-full-name} and @code{user-mail-address} say).
+
+@vindex patcher-default-kill-source-files-after-diffing
+@vindex :kill-source-files-after-diffing
+Here's a last point to mention about the @code{automatic} updating mode.
+In order to build the ChangeLog skeletons, the source files must be
+visited. Patcher has a @code{:kill-source-files-after-diffing} project
+option that lets you decide whether you want to kill the source buffers
+just after diffing or not. The value can be either @code{nil} or
+@code{t}. By default, the behavior is to preserve the source files,
+since you might need them for reference when filling the ChangeLog
+entries.
+
+If you're working in @code{manual} updating mode, Patcher might still
+need to know the affected ChangeLog files (for the commit process) and
+your exact ChangeLog entries in each of these files (for insertion in
+the message). The ChangeLog files are automatically deduced from the
+patch. When that's required, however, you will be presented with each
+ChangeLog file in turn, and invited to precise the number of ChangeLog
+entries concerning this patch. These entries must of course appear at
+the top of the file.
+
+Finally, note that an updating mode of @code{none} is the only case
+where ChangeLog files are regarded as normal ones if present. As a
+consequence, that is a case where it is not forbidden to list them
+explicitly as part of a subproject (@pxref{Patch Restriction}),
+although I don't see why you would want to do that.
+
+@node ChangeLogs Appearance,  ChangeLogs Prologue, ChangeLogs Updating, ChangeLogs Handling
+@comment  node-name,  next,  previous,  up
+@subsection ChangeLogs Appearance
+
+@findex patcher-insert-change-logs
+@kindex C-c C-p i
+When Patcher has to deal with ChangeLog files, you insert ChangeLog
+entries in the message buffer by calling the function
+@code{patcher-insert-change-logs}. It is bound to @samp{C-c C-p i} in
+the mail buffer. Note that if ChangeLogs are written in advance, you
+don't have to do that, as Patcher will do it automatically. You have to
+call this function by hand only in @code{automatic} updating mode
+(@pxref{ChangeLogs Updating}).
+
+In all circumstances however, you can use this function to
+@strong{reinsert} the ChangeLog entries into the mail buffer. That might
+come in handy if you further modified them after the initial insertion
+(it's never too late to fix a typo).
+
+@vindex patcher-default-change-logs-appearance
+@vindex :change-logs-appearance
+The appearance of ChangeLog entries in the message is controlled by the
+@code{:change-logs-appearance} project option. Its value must be a
+symbol from the following:
+
+@table @code
+@item verbatim
+This is the default. ChangeLog entries appear just as text in the
+message, above the patch. Most people prefer this kind of appearance
+since it is the most readable.
+
+@item packed
+ChangeLog entries appear as a patch (they are diff'ed against the
+archive). This patch is however distinct from the "source" patch, and
+appears above it.
+
+@item patch
+ChangeLog entries appear as a patch (they are diff'ed against the
+archive), and this patch is integrated into the "source" patch. In other
+words, the message looks like a global patch integrating both the
+sources and the ChangeLogs.
+@end table
+
+@vindex patcher-default-change-logs-diff-command
+@vindex :change-logs-diff-command
+When the ChangeLogs appearance is either @code{packed} or @code{patch},
+the diff command used to generate the patch is controlled by the
+@code{:change-logs-diff-command} project option. The value can be
+@code{'diff}, meaning that the same diff command is to be used as for
+the sources (@pxref{Diff Command}), or it can be a string specifying an
+alternate command.
+
+When diffing ChangeLog files, it is strongly recommended to remove the
+any context from the diff, because otherwise, ChangeLog patches often
+fail to apply correctly.
+
+@vindex :diff-command
+As in the case of the @code{:diff-command} project option (@pxref{Patch
+Restriction}), a @code{%f} serves to indicate where to put the ChangeLog
+files on the diff command line.
+
+@vindex patcher-default-change-logs-diff-command
+@vindex :change-logs-diff-command
+Given these two remarks, you should now understand why the default value
+for @code{patcher-default-change-logs-diff-command} is @samp{cvs -q diff
+-U 0 %f}.
+
+@node ChangeLogs Prologue, , ChangeLogs Appearance, ChangeLogs Handling
+@comment  node-name,  next,  previous,  up
+@subsection ChangeLogs Prologue
+
+ChangeLog prologues are small pieces of informative text that Patcher
+adds above each ChangeLog insertion in the mail buffer.
+
+@vindex patcher-default-change-logs-prologue
+@vindex :change-logs-prologue
+When the ChangeLogs appearance is @code{verbatim}, Patcher inserts one
+prologue per ChangeLog file. The prologue's contents is controlled by
+the @code{:change-logs-prologue} project option (a string). A @samp{%f}
+appearing in this string will be replaced with the ChangeLog filename.
+The default value for @code{patcher-default-change-logs-prologue} is
+@code{"%f addition:"}.
+
+@vindex patcher-default-diff-prologue-function
+@vindex :diff-prologue-function
+@findex patcher-default-diff-prologue
+When the ChangeLogs appearance is @code{packed}, Patcher inserts only
+one prologue for the whole ChangeLogs patch. When @code{patch}, there is
+a single prologue for both the ChangeLogs and the sources. For
+customizing the prologue in both of these cases, see @ref{Diff
+Prologue}.
+
+
+@c Project Check In ===================================================
+@node Project Check In, Mail Sending, ChangeLogs Handling, User Manual
+@comment  node-name,  next,  previous,  up
+@section Project Check In
+
+@findex patcher-commit-change
+@kindex C-c C-p c
+If you have the privilege to commit your changes yourself, you might do
+so directly from the mail buffer, as the last operation before actually
+sending the message. This is done by calling the function
+@code{patcher-commit-change} which is bound to @samp{C-c C-p c} in the
+mail buffer.
+
+Committing directly from Patcher has the advantage that both the check
+in command line and the commit log message (@pxref{Log Message
+Handling}) are constructed automatically. Of course, you still have an
+in-depth control on the commit process.
+
+@menu
+* Commit Command::       Specifying the command to commit the patch
+* Log Message Handling:: Building a commit log message
+* Commit Operation::     Actually committing your changes
+@end menu
+
+@node Commit Command, Log Message Handling, Project Check In, Project Check In
+@comment  node-name,  next,  previous,  up
+@subsection Commit Command
+
+@findex patcher-commit-change
+@vindex patcher-default-commit-command
+@vindex :commit-command
+The command used to to commit a patch is specified by the
+@code{:commit-command} project option (a string). You can also
+temporarily change the command in question by calling
+@code{patcher-commit-change} with a prefix argument. As usual, note that
+this prefix argument is not meant to modify the affected files on the
+command line. It's meant only to punctually modify the commit command
+itself. The affected files are computed automatically by Patcher.
+
+The commit command accepts (and maybe requires) two special constructs:
+
+@itemize
+@item
+A @code{%f} occurring in the string will be replaced with the files
+affected by the patch (ChangeLogs included this time), or discarded if
+the patch is global.
+
+@item
+A @code{%s} occurring in the string will be replaced with the name of
+the log message file.
+@end itemize
+
+@vindex patcher-default-commit-command
+@vindex :commit-command
+Given that, you should now understand why the default value for
+@code{patcher-default-commit-command} is @samp{cvs commit -F %s %f}.
+
+@node Log Message Handling, Commit Operation, Commit Command, Project Check In
+@comment  node-name,  next,  previous,  up
+@subsection Log Message Handling
+
+Most project management tools understand the concept of a @dfn{log
+message}: a short yet informative message that accompany the commit
+operation, which is also stored in the repository.
+
+Before a commit operation, Patcher always builds an initial log message,
+based on certain elements under your control (@pxref{Log Message
+Elements}). Afterwards, you can decide on whether you want some further
+(manual) edition of log message, or whether you want to commit
+immediately.
+
+@vindex patcher-default-edit-log-message
+@vindex :edit-log-message
+The @code{:edit-log-message} project option lets you specify this
+behavior. If @code{t} (the default), you will be able to manually edit
+the log message. If @code{nil}, Patcher will proceed directly to the
+commit operation.
+
+Please note that Patcher stores log messages in temporary files that
+will be used later by the commit command.
+
+@menu
+* Log Message Elements:: Elements Patcher can add automatically
+* Log Message Editing::  Manually modifying the log message
+@end menu
+
+@node Log Message Elements, Log Message Editing, Log Message Handling, Log Message Handling
+@comment  node-name,  next,  previous,  up
+@subsubsection Log Message Elements
+
+@vindex patcher-default-log-message-items
+@vindex :log-message-items
+Patcher has the ability to initialize the log message with different
+elements. These elements are specified with the
+@code{:log-message-items} project option. Its value is either
+@code{nil}, meaning that you don't want any initialization, or a list of
+symbols specifying the elements you desire. The available items are:
+
+@table @code
+@item subject
+The subject of the message. The subject's prefix is automatically
+removed.
+
+@item compressed-change-logs
+The "compressed" ChangeLog entries. Only the most important part of the
+ChangeLogs is preserved, so the entries appear in a more compact
+fashion.
+
+@item change-logs
+The raw ChangeLog entries.
+@end table
+
+@vindex patcher-default-change-logs-separator
+@vindex :change-logs-separator
+By default, only the message's subject is used. When using more than one
+item, they appear in the order specified above. If anything appears
+before the raw ChangeLog entries, a "separator" string is used. This
+string is specified by the @code{:change-logs-separator} project option.
+By default the string looks like "--- ChangeLog entries follow: ---".
+
+
+@node Log Message Editing, , Log Message Elements, Log Message Handling
+@comment  node-name,  next,  previous,  up
+@subsubsection Log Message Editing
+
+If so required, Patcher lets you manually edit the log message after
+having initialized it. Log message edition happens in a special buffer,
+the @code{*Patcher Log Message*} buffer.
+
+While editing this buffer, commands to insert the items described in
+@ref{Log Message Elements} are at your disposal. These commands perform
+insertion at point:
+
+@table @code
+@item patcher-logmsg-insert-subject
+@findex patcher-logmsg-insert-subject
+@kindex C-c C-p s
+Bound to @samp{C-c C-p s}. Insert the message's subject (sans the
+prefix).
+
+@item patcher-logmsg-insert-compressed-change-logs
+@findex patcher-logmsg-insert-compressed-change-logs
+@kindex C-c C-p c
+Bound to @samp{C-c C-p c}. Insert the compressed ChangeLog entries.
+
+@item patcher-logmsg-insert-change-logs
+@findex patcher-logmsg-insert-change-logs
+@kindex C-c C-p l
+Bound to @samp{C-c C-p l}. Insert the raw ChangeLog entries. Use a
+prefix argument if you also want the ChangeLogs separator string to be
+inserted.
+@end table
+
+@findex patcher-logmsg-init-message
+@kindex C-c C-p i
+In addition to these commands, you can also completely reinitialize the
+log message according to the specified items, by calling the function
+@code{patcher-logmsg-init-message}, bound to @samp{C-c C-p i}. Caution:
+this command first erases the buffer.
+
+@findex patcher-logmsg-commit
+@kindex C-c C-c
+Finally, once you're happy with your log message, you proceed to the
+commit operation by calling the function @code{patcher-logmsg-commit},
+bound to @samp{C-c C-c}.
+
+@node Commit Operation, , Log Message Handling, Project Check In
+@comment  node-name,  next,  previous,  up
+@subsection Commit Operation
+
+@kindex C-c C-p c
+@kindex C-c C-c
+The commit operation occurs after typing @samp{C-c C-p c} from the mail
+buffer, if you have not required log message edition, or after typing
+@samp{C-c C-c} from the @code{*Patcher Log Message*} buffer otherwise.
+
+@vindex patcher-default-confirm-commits
+@vindex :confirm-commits
+At that point, Patcher has stored the log message in a temporary file,
+and has constructed a proper commit command. You still have an option to
+abort the process, though: the @code{:confirm-commits} project option
+lets you specify whether to require confirmation before committing. If
+@code{t} (the default), Patcher will display the constructed commit
+command and ask for a confirmation before proceeding. If @code{nil},
+Patcher will commit immediately.
+
+After the commit operation, Patcher changes some parts of the mail
+buffer in the following manner:
+
+@itemize @bullet
+@item
+@vindex patcher-default-subject-committed-prefix
+@vindex :subject-committed-prefix
+The subject prefix is changed to that specified by the
+@code{:subject-committed-prefix} project option. It can be @code{nil},
+or a string. By default, "[COMMIT]" is used.
+
+@item
+@vindex patcher-default-committed-notice
+@vindex :committed-notice
+A commit notice is added right at the beginning of the message's body.
+This notice is specified by the @code{:committed-notice} project option.
+It can be @code{nil} or a string. By default, it reads "NOTE: this patch
+has been committed.".
+@end itemize
+
+
+@c Mail Sending =======================================================
+@node Mail Sending, Error Handling, Project Check In, User Manual
+@comment  node-name,  next,  previous,  up
+@section Mail Sending
+
+Sending the message will most probably be done by typing @samp{C-c C-c}
+in the mail buffer. This is also the case when you're using the fake
+mail method, by the way. As well as sending the message, Patcher also
+performs some cleanup at that point.
+
+The cleaning up is controlled by the following project options. Each are
+boolean options which default to @code{t}.
+
+@table @code
+@item :kill-source-files-after-sending
+@vindex patcher-default-kill-source-files-after-sending
+@vindex :kill-source-files-after-sending
+Whether to kill source files after sending the message. If @code{nil},
+the source files will stay visited.
+
+@item :kill-change-logs-after-sending
+@vindex patcher-default-kill-change-logs-after-sending
+@vindex :kill-change-logs-after-sending
+Whether to kill ChangeLog files after sending the message. If
+@code{nil}, the ChangeLog files will stay visited.
+@end table
+
+
+@c Error Handling =====================================================
+@node Error Handling, Subprojects Handling, Mail Sending, User Manual
+@comment  node-name,  next,  previous,  up
+@section Error Handling
+
+@vindex patcher-default-failed-command-regexp
+@vindex :failed-command-regexp
+From time to time, diff or commit commands may fail for different
+reasons. Patcher tracks the failures in these commands and let you know
+when that happens. The @code{:failed-command-regexp} project option lets
+you specify a regular expression to match with the output of an aborted
+command. By default, the value is @code{"^cvs \\[[^]]* aborted\\]"}.
+
+
+@c Subprojects Handling ===============================================
+@node Subprojects Handling, , Error Handling, User Manual
+@comment  node-name,  next,  previous,  up
+@section Subprojects Handling
+
+We've already seen how to work punctually on a subproject, that is, on a
+subset of a project's files (@pxref{Patch Restriction}). If you happen
+to work more than once on the same project subset, it will quickly
+become annoying to have to specify explicitly the same files over and
+over again.
+
+@vindex patcher-subprojects
+Patcher offers you a way to permanently define subprojects: the variable
+@code{patcher-subprojects} stores a list of @dfn{subproject
+descriptors}. A subproject descriptor is almost the same as a project
+descriptor, with a few exceptions:
+
+@itemize @bullet
+@item
+Instead of the project directory field (the second field in a project
+descriptor), you rather specify the name of the project this subproject
+is based on.
+
+@item
+In addition to the standard project options we've already seen, two
+subproject options are available:
+@table @code
+@item :subdirectory
+This lets you specify a subdirectory of the original project's directory
+in which the whole subproject resides.
+
+@item :files
+@vindex :subdirectory
+This lets you specify a list of files or directories composing the
+subproject. Each file specification can contain wildcards. If a
+@code{:subdirectory} subproject option is given, these files or
+directories should be relative to this subdirectory. Otherwise, they
+should be relative to the base project's directory.
+@end table
+
+Please note that these subproject options have no corresponding
+fallback variables (that would be meaningless).
+
+@item
+@vindex :inheritance
+Subprojects don't have an @code{:inheritance} mechanism. Instead, they
+implicitly inherit from their base project (which in turn can inherit
+from other projects).
+@end itemize
+
+Here are some important remarks about subprojects:
+
+@itemize @bullet
+@item
+@vindex :subdirectory
+@vindex :files
+A subproject with neither a @code{:subdirectory} nor a @code{:files}
+option is exactly the same as the base project, apart from project
+options that you would override. Put it differently, this is a way of
+defining different "flavors" (sets of options) for the same project.
+
+@item
+@findex patcher-mail
+@findex patcher-mail-subproject
+Permanent subprojects are designed to work with the function
+@code{patcher-mail}. You don't need to use
+@code{patcher-mail-subproject} any more.
+
+@item
+Because of that, projects and subprojects can't have names in common. If
+that happens to be the case, Patcher will blindly use a subproject
+rather than a project of that name
+
+@item
+Exercise: what happens if you use @code{patcher-mail-subproject} on a
+permanent subproject ? Solution: you punctually work on a
+subsubproject@dots{}
+@end itemize
+
+
+
+@c ====================================================================
+@c Reference Manual
+@c ====================================================================
+@node Reference Manual, Variables Index, User Manual, Top
+@chapter Reference Manual
+
+This chapter provides a complete reference guide to Patcher. Everything
+there is to know about Patcher is here, but if you want to find
+a particular piece of information, you'd better know already where to
+look for it@dots{}
+
+@menu
+* Patcher Projects::      Storing project descriptions
+* Patcher Entry Points::  Calling Patcher
+* Patcher FakeMail Mode:: Driving the fakemail buffer
+* Gnus Mail Method::      Special settings for Gnus
+* Patcher Minor Mode::    Driving the mail buffer
+* Patcher LogMsg Mode::   Driving the log message buffer
+@end menu
+
+
+@c Patcher Projects ===================================================
+@node Patcher Projects, Patcher Entry Points, Reference Manual, Reference Manual
+@comment  node-name,  next,  previous,  up
+@section Patcher Projects
+
+@menu
+* Project Registration::    Where to store Patcher Projects
+* Project Options::         How to describe Patcher projects
+* Special Project Options:: Exceptions to the rules
+@end menu
+
+@node Project Registration, Project Options, Patcher Projects, Patcher Projects
+@comment  node-name,  next,  previous,  up
+@subsection Project Registration
+
+Patcher stores projects descriptions in the following two variables:
+
+@defopt patcher-projects
+@findex patcher-mail
+@findex patcher-mail-subproject
+Custom group: @code{patcher}
+
+List of project descriptors used by @code{patcher-mail} and
+@code{patcher-mail-subproject}.
+
+Each project descriptor looks like @samp{(@var{NAME} @var{DIR}
+@var{:OPTION} @var{VALUE} @dots{})} where @var{NAME} is a string naming
+your project, @var{DIR} is a string specifying the directory in which it
+resides, and the remainder is a sequence of option/value pairs
+(@pxref{Project Options}).
+@end defopt
+
+@defopt patcher-subprojects
+@findex patcher-mail
+@findex patcher-mail-subproject
+Custom group: @code{patcher}
+
+List of subproject descriptors used by @code{patcher-mail} and
+@code{patcher-mail-subproject}.
+
+Each subproject descriptor looks like @samp{(@var{NAME} @var{PARENT}
+@var{:OPTION} @var{VALUE} @dots{})} where @var{NAME} is a string naming
+your subproject, @var{PARENT} is a string naming the project this
+subproject is based on, and the remainder is a sequence of option/value
+pairs (@pxref{Project Options}).
+@end defopt
+
+Subprojects must lie under the same directory as (or under a
+subdirectory of) the parent project. Subprojects and project must not
+have names in common.
+
+@node Project Options,  Special Project Options, Project Registration, Patcher Projects
+@comment  node-name,  next,  previous,  up
+@subsection Project Options
+
+For each existing project option, Patcher also has a fallback user
+option with a default value. The name of the fallback variable is
+obtained by replacing the colon in the project option's name with the
+prefix @code{patcher-default-}. They all belong to the Custom group
+@code{patcher-default}.
+
+@vindex :inheritance
+When Patcher needs the value of a particular option, it first looks in
+the project descriptor to see if the option is given. If that fails, it
+recursively looks in the options of all inherited projects
+(@pxref{Special Project Options}). If that still fails, it finally falls
+back to the value given by the corresponding fallback variable.
+
+Here's a list of available project options:
+
+@table @code
+@item :mail-method
+@vindex :mail-method
+@vindex patcher-default-mail-method
+Method used by Patcher to prepare a mail.
+
+Currently, there are four built-in methods: @code{compose-mail} (the
+default), @code{sendmail}, @code{message}, @code{gnus} and @code{fake}.
+You can also define your own method, say @code{foo}. In that case, you
+must provide a function named @code{patcher-mail-foo} which takes two
+arguments: a project descriptor and a string containing the subject of
+the message. This function must prepare a mail buffer. If you want to do
+this, please see how it's done for the built-in methods.
+
+@item :subject-prefix
+@vindex :subject-prefix
+@vindex patcher-default-subject-prefix
+Default prefix for the subject of Patcher mails, or @code{nil}
+
+A @code{%n} occurring in this string will be replaced with the project's
+name. A space will be inserted between the prefix and the rest of the
+subject, as appropriate. This part of the subject is never prompted for.
+
+@item :subject-committed-prefix
+@vindex :subject-committed-prefix
+@vindex patcher-default-subject-committed-prefix
+The same, but for committed patches.
+
+@code{nil} means don't change the prefix after committing.
+
+@item :subject
+@vindex :subject
+@vindex patcher-default-subject
+Default subject to use when preparing a Patcher mail, or @code{nil}
+
+A @code{%n} occurring in this string will be replaced with the project's
+name. Please note that this is used only to provide a default value for
+prompted subjects. Subjects are always prompted for.
+
+@item :mail-prologue
+@vindex :mail-prologue
+@vindex patcher-default-mail-prologue
+Default string to insert at the beginning of every Patcher mail, or
+@code{nil}.
+
+@item :change-logs-updating
+@vindex :change-logs-updating
+@vindex patcher-default-change-logs-updating
+Controls the way ChangeLog files are updated.
+
+Possible values and their meaning are:
+@table @code
+@item automatic
+This is the default. Patcher generates ChangeLog skeletons automatically
+based on the created diff (you then have to fill up the entries as needed).
+
+@item manual
+You are supposed to have updated the ChangeLog files by hand, prior to
+calling Patcher.
+
+@item nil
+You don't do ChangeLogs at all.
+@end table
+
+@item :change-logs-user-name
+@vindex :change-logs-user-name
+@vindex patcher-default-change-logs-user-name
+@findex patcher-to-change-log
+User full name for generated ChangeLog entries.
+
+If nil, let @code{patch-to-change-log} decide what to use. Otherwise, it
+should be a string.
+
+@item :change-logs-user-mail
+@vindex :change-logs-user-mail
+@vindex patcher-default-change-logs-user-mail
+@findex patcher-to-change-log
+User mail address for generated ChangeLog entries.
+
+If nil, let @code{patch-to-change-log} decide what to use. Otherwise, it
+should be a string.
+
+@item :change-logs-appearance
+@vindex :change-logs-appearance
+@vindex patcher-default-change-logs-appearance
+Controls the appearance of ChangeLog entries in Patcher mails.
+
+The values currently supported are:
+@table @code
+@item verbatim
+This is the default. ChangeLog entries appear simply as text above the
+patch. A short line mentioning the ChangeLog file they belong to is
+added when necessary.
+
+@item packed
+ChangeLog files are diff'ed, but the output is packed above the rest of
+the patch.
+
+@item patch
+ChangeLog files are diff'ed, and the output appears as part of the patch
+itself.
+
+@item nil
+ChangeLog entries don't appear at all.
+@end table
+
+@item :change-logs-prologue
+@vindex :change-logs-prologue
+@vindex patcher-default-change-logs-prologue
+Default string to insert just before ChangeLogs in every Patcher mail.
+
+This applies when ChangeLog additions appear verbatim in the message. A
+@code{%f} occurring in this string will be replaced with the ChangeLog
+file name (relative to the project's directory).
+
+@item :diff-prologue-function
+@vindex :diff-prologue-function
+@vindex patcher-default-diff-prologue-function
+Function used to insert a prologue before each diff output.
+
+Insertion must occur at current point in current buffer. This function
+should take one (symbol) argument indicating the kind of diff:
+
+@itemize @bullet
+@item
+a value of @code{sources} indicates a source diff only,
+@item
+a value of @code{change-logs} indicates a ChangeLog diff only,
+@item
+a value of @code{mixed} indicates a diff on both source and ChangeLog
+files.
+@end itemize
+
+The following variables are bound (when appropriate) when this function
+is executed:
+@table @code
+@item name
+the name of the current Patcher project,
+@item source-diff
+the command used to create a source diff,
+@item change-log-diff
+the command used to create a ChangeLog diff,
+@item source-files
+sources files affected by the current patch,
+@item change-log-files
+ChangeLog files affected by the current patch.
+@end table
+
+In the case of a @code{mixed} diff, a @code{nil} value for
+@code{change-log-diff} indicates that the same command was used for both
+the source and ChangeLog files.
+
+@item :diff-command
+@vindex :diff-command
+@vindex patcher-default-diff-command
+Default method used by Patcher to generate a patch.
+
+@findex patcher-mail-subproject
+A @code{%f} occurring in this string will be replaced with the files
+affected by the patch. These files can be specified by using
+@code{patcher-mail-subproject} instead of @code{patcher-mail} to prepare
+the patch, or by using a permanent subproject. Otherwise, the @code{%f}
+will simply be removed.
+
+@item :change-logs-diff-command
+@vindex :change-logs-diff-command
+@vindex patcher-default-change-logs-diff-command
+Command to use to generate ChangeLog diffs.
+
+This value is used when the ChangeLogs appearance is either
+@code{packed} or @code{patch}. If set to @code{diff}, use the same
+command as for the rest of the patch. Otherwise, it should be a string.
+A @code{%f} occurring in this string will be replaced with the ChangeLog
+filenames.
+
+Note: it is highly recommended to remove the context from ChangeLog diffs
+because they often fail to apply correctly.
+
+@item :commit-command
+@vindex :commit-command
+@vindex patcher-default-commit-command
+Default method used by Patcher to commit a patch.
+
+@findex patcher-mail-subproject
+This command must contain a @code{%s} which will be replaced with the
+name of a file containing the commit message log. A @code{%f} occurring
+in the command will be replaced with the files affected by the patch.
+These files can be specified by using @code{patcher-mail-subproject}
+instead of @code{patcher-mail} to prepare the patch, or by using a
+permanent subproject. Otherwise, the @code{%f} will simply be removed.
+
+@item :confirm-commits
+@vindex :confirm-commits
+@vindex patcher-default-confirm-commits
+Whether Patcher asks for a confirmation before doing a commit.
+
+@item :committed-notice
+@vindex :committed-notice
+@vindex patcher-default-committed-notice
+Notice added to a mail when the patch is committed before sending.
+
+@item :failed-command-regexp
+@vindex :failed-command-regexp
+@vindex patcher-default-failed-command-regexp
+Regular expression for matching the result of a failed command.
+
+Commands in question are the diff and the commit one.
+
+@item :log-message-items
+@vindex :log-message-items
+@vindex patcher-default-log-message-items
+Elements used to initialize a Patcher commit log message.
+
+This is @code{nil}, or a list of the following items:
+
+@table @code
+@item subject
+the subject of the corresponding Patcher mail (sans the prefix),
+
+@item compressed-change-logs
+the compressed ChangeLog entries for the current patch.
+
+@item change-logs
+the ChangeLog entries for the current patch. If some items appear before
+the ChangeLog entries, the ChangeLogs separator will automatically be
+included.
+@end table
+
+@item :change-logs-separator
+@vindex :change-logs-separator
+@vindex patcher-default-change-logs-separator
+ChangeLog entries separator for Patcher commit log messages.
+
+Either @code{nil}, or a string which will be inserted in a line of its
+own.
+
+@item :edit-log-message
+@vindex :edit-log-message
+@vindex patcher-default-edit-log-message
+Whether Patcher lets you edit the commit log message.
+
+@item :kill-source-files-after-sending
+@vindex :kill-source-files-after-sending
+@vindex patcher-default-kill-source-files-after-sending
+Whether to kill source files after sending the mail.
+
+Not implemented yet.
+
+@item :kill-change-logs-after-sending
+@vindex :kill-change-logs-after-sending
+@vindex patcher-default-kill-change-logs-after-sending
+Whether to kill the ChangeLog files after sending the mail.
+
+@item :kill-source-files-after-diffing
+@vindex :kill-source-files-after-diffing
+@vindex patcher-default-kill-source-files-after-diffing
+Whether to kill source files after building the ChangeLog skeletons.
+
+@findex patch-to-change-log
+These files are loaded temporarily by @code{patch-to-change-log}. If
+this variable is non @code{nil}, @code{patch-to-change-log} will be
+instructed to remove them when they are not needed anymore.
+
+@item :to-address
+@vindex :to-address
+@vindex patcher-default-to-address
+Default email address to use when sending a Patcher mail.
+
+This variable is used by all mail methods except the gnus one. If not
+defined, it is prompted for.
+
+@item :gnus-group
+@vindex :gnus-group
+@vindex patcher-default-gnus-group
+Default Gnus group to use when sending a Patcher mail.
+
+This variable is used only by the @code{gnus} mail method. The mail
+sending process will behave as if you had type @samp{C-u a} in the
+@code{*Group*} buffer on that Gnus group. If not defined, it is prompted
+for.
+@end table
+
+@node Special Project Options, , Project Options, Patcher Projects
+@comment  node-name,  next,  previous,  up
+@subsection Special Project Options
+
+The following project options behave in a somewhat particular way. None
+of the has a corresponding fallback user option.
+
+@table @code
+@item :inheritance
+@vindex :inheritance
+This option exists only for projects, not for subprojects. It must be a
+list of strings which correspond to project names. The inheritance of a
+project defines a list of projects from which to inherit options.
+
+@item :subdirectory
+@vindex :subdirectory
+This option exists only for subprojects, not for projects. It lets you
+specify a subdirectory of the original project's directory in which the
+whole subproject resides.
+
+@item :files
+@vindex :files
+This option exists only for subprojects, not for projects. Its lets you
+specify a list of files or directories composing the subproject. Each
+file specification can contain wildcards. If a @code{:subdirectory}
+subproject option is given, these files or directories should be
+relative to this subdirectory. Otherwise, they should be relative to the
+base project's directory.
+@end table
+
+
+@c Patcher Entry Points ===============================================
+@node Patcher Entry Points, Patcher FakeMail Mode, Patcher Projects, Reference Manual
+@comment  node-name,  next,  previous,  up
+@section Patcher Entry Points
+
+There are currently two main entry points for calling Patcher:
+
+@deffn{Interactive Command} patcher-mail (@var{project} @var{subject} [@var{arg}])
+Prepare a mail about a patch to apply on a project.
+
+@var{PROJECT} is the name of a Patcher project or permanent subproject.
+
+@var{SUBJECT} is the subject of the mail.
+
+When called interactively, use a prefix @var{ARG} to override the value
+of the diff command to use for this project. Note that this is not the
+way to restrict the diff to certain files. If you want to work on a
+temporary subset of the (sub)project (e.g. some files, subdirectories
+etc), you have two alternatives, use the function
+@code{patcher-mail-subproject} instead.
+@end deffn
+
+@deffn{Interactive Command} patcher-mail-subproject (@var{project} @var{subject} @var{files} [@var{arg})
+Prepare a mail about a patch to apply on part of a (sub)project.
+
+@var{PROJECT} is the name of a project or a subproject.
+
+@var{SUBJECT} is the subject of the mail.
+
+@var{FILES} is a string listing one or more files, possibly with wild
+cards; essentially, part of a command line to be interpolated into the
+diff and maybe the commit commands issued by Patcher.
+
+When called interactively, use a prefix @var{ARG} to override the value
+of the diff command to use for this project.
+@end deffn
+
+
+@c Patcher FakeMail Mode ==============================================
+@node  Patcher FakeMail Mode, Gnus Mail Method, Patcher Entry Points, Reference Manual
+@comment  node-name,  next,  previous,  up
+@section Patcher FakeMail Mode
+
+Patcher FakeMail mode is the major mode that drives the fake mail
+buffer. Nothing much to say about it.
+
+@deffn{Interactive Command} patcher-fakemail-send ()
+@kindex C-c C-c
+Bound to @samp{C-c C-c}.
+
+Pretend to send a fake Patcher mail.
+Only perform the usual cleanup after real Patcher mails are sent.
+@end deffn
+
+@deffn{Interactive Command} patcher-version ()
+@kindex C-c C-p v
+Bound to @samp{C-c C-p v}.
+
+Show the current Patcher version.
+@end deffn
+
+
+@c Gnus Mail Method ===================================================
+@node Gnus Mail Method, Patcher Minor Mode, Patcher FakeMail Mode, Reference Manual
+@comment  node-name,  next,  previous,  up
+@section Gnus Mail Method
+
+This mail method requires a running Gnus session. Here are some user
+options that control Patcher in this respect:
+
+@defopt patcher-mail-run-gnus
+Custom group: @code{patcher-mail}
+
+Whether Patcher should run Gnus.
+
+If Gnus is not running at the time it is needed, Patcher can start it
+(or not) depending on the value of this variable (a symbol):
+
+@itemize @bullet
+@item
+if @code{nil}, Patcher will abort execution,
+
+@item
+it @code{prompt} (the default), Patcher will ask you what to do,
+
+@item
+if @code{t} Patcher will unconditionally start Gnus.
+@end itemize
+@end defopt
+
+@defopt patcher-mail-run-gnus-other-frame
+Custom group: @code{patcher-mail}
+
+Whether Patcher should start Gnus in a new frame.
+
+Possible values (symbols) are:
+
+@table @code
+@item nil
+start Gnus in the current frame,
+
+@item t
+start Gnus in a new frame,
+
+@item follow
+start Gnus in a new frame, and also use this frame to prepare the new
+Patcher message.
+@end table
+@end defopt
+
+
+@c Patcher Minor Mode =================================================
+@node  Patcher Minor Mode, Patcher LogMsg Mode, Gnus Mail Method, Reference Manual
+@comment  node-name,  next,  previous,  up
+@section Patcher Minor Mode
+
+Patcher minor mode is the mode that drives Patcher in all mail buffers.
+
+@deffn{Interactive Command} patcher-generate-diff ([@var{arg}])
+@kindex C-c C-p d
+Bound to @samp{C-c C-p d}.
+
+(Re)generate the diff in the current Patcher mail buffer.
+
+When called interactively, use a prefix @var{ARG} to override the diff
+command used for this project.
+
+Note that this is not the way to specify files affected by this patch.
+@end deffn
+
+@deffn{Interactive Command} patcher-insert-change-logs
+@kindex C-c C-p i
+Bound to @samp{C-c C-p i}.
+
+(Re)Insert ChangeLog entries in the current Patcher mail buffer.
+@end deffn
+
+@deffn{Interactive Command} patcher-commit-change ([@var{arg}])
+@kindex C-c C-p c
+Bound to @samp{C-c C-p c}.
+
+Prepare to, and possibly commit a change to a project's repository. The
+change is the one that is announced in the mail buffer.
+
+When called interactively, use a prefix @var{ARG} to override the
+commit command to use. Note that this is not meant to modify the source
+and ChangeLog files affected by the commit: they are computed
+automatically.
+@end deffn
+
+@deffn{Interactive Command} patcher-version ()
+@kindex C-c C-p v
+Bound to @samp{C-c C-p v}.
+
+Show the current Patcher version.
+@end deffn
+
+@defopt patcher-minor-mode-string
+Custom group: @code{patcher}
+
+String to use in the modeline when Patcher minor mode is active.
+@end defopt
+
+@defopt patcher-minor-mode-hook
+Custom group: @code{patcher}
+
+Hooks to run after setting up Patcher minor mode.
+@end defopt
+
+
+@c Patcher LogMsg Mode ================================================
+@node  Patcher LogMsg Mode,  , Patcher Minor Mode, Reference Manual
+@comment  node-name,  next,  previous,  up
+@section Patcher LogMsg Mode
+
+Patcher LogMsg mode is the mode that drives Patcher in log message
+buffers.
+
+@deffn{Interactive Command} patcher-logmsg-insert-subject
+@kindex C-c C-p s
+Bound to @samp{C-c C-p s}.
+
+Insert the Patcher mail subject into the current LogMsg buffer at point.
+@end deffn
+
+@deffn{Interactive Command} patcher-logmsg-insert-change-logs ([@var{arg}])
+@kindex C-c C-p l
+Bound to @samp{C-c C-p l}.
+
+Insert ChangeLog entries in the current Patcher LogMsg buffer at point.
+
+When used interactively, use a prefix @var{ARG} to also insert the
+ChangeLogs separator string.
+@end deffn
+
+@deffn{Interactive Command} patcher-logmsg-insert-compressed-change-logs
+@kindex C-c C-p c
+Bound to @samp{C-c C-p c}.
+
+Insert compressed ChangeLog entries in the current Patcher LogMsg buffer.
+@end deffn
+
+@deffn{Interactive Command} patcher-logmsg-init-message
+@kindex C-c C-p i
+Bound to @samp{C-c C-p i}.
+
+(Re)Init the log message in the current Patcher LogMsg buffer.
+@end deffn
+
+@deffn{Interactive Command} patcher-logmsg-commit ([@var{arg}])
+@kindex C-c C-c
+Bound to @samp{C-c C-c}.
+
+Commit the change described in the current Patcher LogMsg buffer.
+
+When called interactively, use a prefix @var{ARG} to override the commit
+command.
+@end deffn
+
+@deffn{Interactive Command} patcher-version ()
+@kindex C-c C-p v
+Bound to @samp{C-c C-p v}.
+
+Show the current Patcher version.
+@end deffn
+
+
+
+@c ====================================================================
+@c Variables Index
+@c ====================================================================
+@node Variables Index, Functions Index, Reference Manual, Top
+@comment  node-name,  next,  previous,  up
+@unnumbered Variables Index
+@printindex vr
+
+
+@c ====================================================================
+@c Functions Index
+@c ====================================================================
+@node Functions Index,  Keystrokes Index, Variables Index, Top
+@comment  node-name,  next,  previous,  up
+@unnumbered Functions Index
+@printindex fn
+
+
+@c ====================================================================
+@c Keystrokes Index
+@c ====================================================================
+@node Keystrokes Index,  , Functions Index, Top
+@comment  node-name,  next,  previous,  up
+@unnumbered Keystrokes Index
+@printindex ky
+
+
+@bye
+
+@c Don't add stuff under this line !!
+@c patcher.texi ends here

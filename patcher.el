@@ -2,6 +2,8 @@
 
 ;; Copyright (C) 1999-2002 Didier Verna.
 
+;; PRCS: $Id$
+
 ;; Author:        Didier Verna <didier@xemacs.org>
 ;; Maintainer:    Didier Verna <didier@xemacs.org>
 ;; Created:       Tue Sep 28 18:12:43 1999
@@ -29,55 +31,21 @@
 
 ;; Contents management by FCM version 0.1.
 
-;; This package automates the process of building and submitting patches for
-;; archive-based projects you're working on. In one or two keystrokes, it
-;; prepares a mail with a patch corresponding to the differences between your
-;; working version and the archive state, optionally prepares a skeleton for
-;; the ChangeLog entries, that you can fill in and insert into the message
-;; before sending. You also have the opportunity to commit your changes
-;; directly from your XEmacs session.
+;; Patcher is an XEmacs package designed to automate and ease the
+;; maintenance of archive-based projects. It provides assistance in
+;; building, reporting and committing patches, as well as in handling the
+;; corresponding ChangeLog entries, for example by creating skeletons.
 
-;; Patcher currently supports the `compose-mail' mail sending interface, as
-;; well as the `sendmail' and `message' libraries individually, which is
-;; probably redundant. There is also a special support for sending mail from a
-;; running Gnus session, and a `fake' method which lets you do everything but
-;; don't really send any message.
-
-;; Here's a typical usage:
-
-;; 0/ After loading the package, customize the `patcher' group to suit your
-;;    needs.
-;; 1/ Once you have made modifications to one of your projects and you'd like
-;;    to submit them, type `M-x patcher-mail' (see the docstring).  The
-;;    message will be prepared and the ChangeLog skeletons built.
-;;    Alternately, use `M-x patcher-mail-subproject' to mail (and possibly
-;;    commit) changes to particular directories and/or files in the project.
-;; 2/ If you have let Patcher generate ChangeLog skeletons, edit them in the
-;;    different ChangeLog  buffers that have opened. You can save the
-;;    ChangeLog buffers, BUT DON't KILL THEM !!
-;; 3/ If you want to commit your changes immediately, type `C-c C-p c' in
-;;    the message buffer.  You'll have the opportunity to edit the message log
-;;    and/or the commit command, and finally commit your changes.
-;; 4/ Otherwise, or just after that, type `C-c C-p i' in the message buffer.
-;;    The new ChangeLog entries will be inserted in the message.
-;; 5/ At any time after step 1, you can change your mind (like further modify
-;;    source files) and regenerate the diff again. To do that, just type
-;;    `C-c C-p d' in the message buffer.  If ChangeLog skeletons had already
-;;    been created, and possibly edited, you'll be asked whether you want to
-;;    regenerate them also. The diff regeneration feature is also usefull when
-;;    the initial diff command failed for some reason.
-;; 6/ That's all folks.  You can send the message.
-
-
-;; Requirements:
-
-;; This package requires the `add-log' library from the xemacs-base package
-;; version 1.48 or later, and the `sendmail' library.  The different
-;; mail methods will also have specific requirements (especially the Gnus
-;; one).  Please refer to them for further information.
+;; Patcher is now fully documented. Please refer to the documentation for
+;; information on how to use it. All user options can be found in the
+;; "Patcher" Custom group.
 
 
 ;; Suggestions for further improvements:
+
+;; #### Before sending the message, check that ChangeLog are inserted, and
+;; possibly that the patch has been commited (that requires more configuration
+;; options)
 
 ;; #### Before sending the message, we could check that the contents is ok
 ;; (like, there's no more diff errors and stuff).
@@ -130,23 +98,26 @@
 
 ;; Thanks to these people for their suggestions, testing and contributions:
 
-;; Ben Wing       <ben@xemacs.org>,
-;; Adrian Aichner <adrian@xemacs.org>,
-;; Steve Youngs   <youngs@xemacs.org>.
+;; Ben Wing            <ben@xemacs.org>,
+;; Adrian Aichner      <adrian@xemacs.org>,
+;; Steve Youngs        <youngs@xemacs.org>,
+;; Stephen J. Turnbull <stephen@xemacs.org>
 
 
 ;;; Code:
 
-(require 'add-log)
 ;; Require 'sendmail for getting `mail-header-separator'.
-;; #### Now that a fake mail sending function exists, sendmail shoudn't be
+;; #### Now that a fake mail sending function exists, sendmail shouldn't be
 ;; systematically required like this. However, since most users will really
-;; want do send real messasges, it probably doesn't hurt to keep things like
+;; want do send real messages, it probably doesn't hurt to keep things like
 ;; this.
 (require 'sendmail)
 
+
+;; These macros are copied from bytecomp-runtime.el because they're only
+;; available in XEmacs 21.5.
+
 (defmacro patcher-globally-declare-fboundp (symbol)
-  ;; copied from bytecomp-runtime.el
   (when (cl-compiling-file)
     (setq symbol (eval symbol))
     (if (not (consp symbol))
@@ -162,8 +133,16 @@
 		  byte-compile-autoload-environment)))
   nil)
 
-(patcher-globally-declare-fboundp
- '(gnus-alive-p gnus-post-news message-goto-subject message-goto-body))
+(defmacro patcher-globally-declare-boundp (symbol)
+  (setq symbol (eval symbol))
+  (if (not (consp symbol))
+      (setq symbol (list symbol)))
+  `(progn
+     ;; (defvar FOO) has no side effects.
+     ,@(mapcar #'(lambda (sym) `(defvar ,sym)) symbol)))
+
+
+(patcher-globally-declare-boundp 'font-lock-always-fontify-immediately)
 
 
 
@@ -172,7 +151,7 @@
 ;; ===========================================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-3-0")
+(defconst patcher-prcs-major-version "version-3-1")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
 (defconst patcher-prcs-minor-version "1")
 (defconst patcher-version
@@ -440,7 +419,7 @@ prompting."
 		 string))
 
 (defcustom patcher-default-change-logs-updating 'automatic
-  "*Controls the way ChangeLog fiels are updated.
+  "*Controls the way ChangeLog fields are updated.
 Possible values and their meaning are:
 - 'automatic: (the default) Patcher generates ChangeLog skeletons
    automatically based on the created diff (you then have to fill up the
@@ -491,7 +470,7 @@ See also the variable `patcher-default-change-logs-diff-command'."
 (defcustom patcher-default-change-logs-prologue "%f addition:"
   "*Default string to insert just before ChangeLogs in every Patcher mail.
 This applies when ChangeLog additions appear verbatim in the message.
-A %f occuring in this string will be replaced with the ChangeLog file
+A %f occurring in this string will be replaced with the ChangeLog file
 name (relative to the project's directory)."
   :group 'patcher-default
   :type '(choice (const :tag "None" nil)
@@ -535,7 +514,7 @@ simply be removed."
 This value is used when the ChangeLog appearance is either 'packed or
 'patch (see the variable `patcher-default-change-logs-appearance').
 If set to 'diff, use the same command as for the rest of the patch.
-Otherwise, it should be a string.  A `%f' occuring in this string will be
+Otherwise, it should be a string.  A `%f' occurring in this string will be
 replaced with the ChangeLog filenames.
 
 Note: it is highly recommended to remove the context from ChangeLog diffs
@@ -576,7 +555,7 @@ Commands in question are the diff and the commit one."
 (defcustom patcher-default-log-message-items '(subject)
   "*Elements used to initialize a Patcher commit log message.
 This is nil, or a list of the following items:
-- 'subject: the subject of the correspoding Patcher mail (sans the prefix),
+- 'subject: the subject of the corresponding Patcher mail (sans the prefix),
 - 'compressed-change-logs: the compressed ChangeLog entries for the current
    patch.
 - 'change-logs: the ChangeLog entries for the current patch.  If some items
@@ -805,13 +784,7 @@ it at different places:
 variable.
 
 As an exception, the `:inheritance' keyword does not have a corresponding
-`patcher-default-inheritance' variable.
-
-A simple setting for patcher-project would be:
-  '\(\(\"packages\" \"~/cvsroot/xemacs-packages\")
-    \(\"xemacs-21.5\" \"~/cvsroot/xemacs-21.5\"))
-This sets up 2 patcher projects with roots at \"~/cvsroot/xemacs-packages\"
-and \"~/cvsroot/xemacs-21.5\", respectively."
+`patcher-default-inheritance' variable."
   :group 'patcher
   :type `(repeat
 	  (group (string :tag "Project")
@@ -1427,6 +1400,7 @@ doing.
   (with-current-buffer (or buffer (current-buffer))
     (patcher-with-progression "Generating ChangeLog skeletons"
       (narrow-to-region (or min (point-min)) (or max (point-max)))
+      (require 'add-log)
       (patch-to-change-log
        (default-directory)
        :my-name (patcher-project-option patcher-project
@@ -1487,6 +1461,9 @@ doing.
   (patcher-with-progression "Removing ChangeLog contents"
     (patcher-map-change-log-extents buffer
       (patcher-delete-extent-and-region extent))))
+
+(patcher-globally-declare-boundp
+ '(name source-diff source-files change-log-diff change-log-files))
 
 (defun patcher-default-diff-prologue (kind)
   ;; Default function for inserting a diff prologue.
@@ -2253,6 +2230,9 @@ Used for editing a fake Patcher mail.
 
 
 ;; Interface to the different mailing methods ================================
+
+(patcher-globally-declare-fboundp
+ '(gnus-alive-p gnus-post-news message-goto-subject message-goto-body))
 
 (defun patcher-mail-compose-mail (project subject)
   "Prepare a patch-related mail with the `compose-mail' function.
