@@ -1,3 +1,10 @@
+1998-10-20  Andy Piper  <andyp@parallax.co.uk>
+
+	* bench.el (bench-large-lisp-file): use temp-directory rather than
+	home-grown temp-dir.
+	(bench-small-lisp-file): ditto.
+	(temp-dir): removed.
+
 1998-09-18  Noah Friedman  <friedman@splode.com>
 
 	* eldoc.el (eldoc-message): Check for 1-arg case, and store string

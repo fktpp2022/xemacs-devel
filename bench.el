@@ -344,16 +344,10 @@ Expect point to be at point min"
 			  (substring rcsvers 11 (- (length rcsvers) 2)))
   "*Version number of bench.el")
 
-(defconst temp-dir (file-name-as-directory
-		    (or (getenv "TMPDIR")
-			(getenv "TMP")
-			(getenv "TEMP")
-			"/tmp/")))
-
-(defconst bench-large-lisp-file (concat temp-dir "./bench-large.el")
+(defconst bench-large-lisp-file (concat (temp-directory) "./bench-large.el")
   "Large lisp file to use in benchmarks should be /temp-dir/bench-text.el")
 
-(defconst bench-small-lisp-file (concat temp-dir "./bench-small.el")
+(defconst bench-small-lisp-file (concat (temp-directory) "./bench-small.el")
   "Large lisp file to use in benchmarks should be /temp-dir/bench-text.el")
 
 (defconst bench-lisp-file bench-large-lisp-file)
