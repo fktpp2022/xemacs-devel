@@ -1,3 +1,29 @@
+2001-12-25  Simon Josefsson  <jas@extundo.com>
+
+	* elp.el: Sync with Emacs 21.1.
+	(top-level): Add years to copyright.  Change maintainer.  Remove
+	old version/last-modified.  Fix comments.  Remove comment about
+	max 18h as it has been fixed.
+	(elp-report-limit): Fix doc.
+	(elp-recycle-buffers-p): Fix doc.
+	(elp-version, elp-help-address): Removed.
+	(elp-not-profilable, elp-not-profilable-p): New function.
+	(elp-instrument-function): Don't profile profile functions.
+	(elp-instrument-function): Redo (list (list ...
+	(elp-instrument-function): Work with advice.
+	(elp-restore-function): Don't autoload.
+	(elp-restore-function): Change logic.
+	(elp-instrument-package): Error if all functions are instrumented.
+	(elp-instrument-package): Fix indentation.
+	(elp-reset-function): Fix doc.
+	(elp-get-time): Removed.
+	(elp-elapsed-time): New function.
+	(elp-wrapper): Use it.
+	(elp-wrapper): Fix doc.
+	(elp-wrapper): Change logic.
+	(elp-submit-bug-report): Removed.
+	(elp-unload-hook): New hook.
+
 2001-09-08  Adrian Aichner  <adrian@xemacs.org>
 
 	* bench.el (bench-large-lisp-file): Use expand-file-name instead
