@@ -537,7 +537,7 @@ the latter will also let you modify this set."
 ;; Version management =======================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-2-4")
+(defconst patcher-prcs-major-version "version-2-5")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
 (defconst patcher-prcs-minor-version "1")
 (defconst patcher-version
@@ -886,9 +886,9 @@ will do it for you.  However, you may have to if the initial diff command
 failed for some reason."
   (interactive)
   (let ((diff-extent
-	 (car (extent-list nil nil nil nil 'patcher-diff)))
+	 (car (mapcar-extents 'identity nil nil nil nil nil 'patcher-diff)))
 	(change-logs-extent
-	 (car (extent-list nil nil nil nil 'patcher-change-logs)))
+	 (car (mapcar-extents 'identity nil nil nil nil nil 'patcher-change-logs)))
 	(regenerate t))
     (save-excursion
       ;; First, clean up the place.
@@ -976,7 +976,7 @@ Run this command after you've run `patcher-mail' and then annotated the
 ChangeLog skeletons that were created."
   (interactive)
   (save-excursion
-    (let ((extent (car (extent-list nil nil nil nil 'patcher-change-logs))))
+    (let ((extent (car (mapcar-extents 'identity nil nil nil nil nil 'patcher-change-logs))))
       (when (and extent
 		 (y-or-n-p "ChangeLog entries already inserted. Replace ? "))
 	(delete-region (extent-start-position extent)
