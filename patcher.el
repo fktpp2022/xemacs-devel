@@ -43,6 +43,10 @@
 
 ;; Suggestions for further improvements:
 
+;; #### Before sending the message, check that ChangeLog are inserted, and
+;; possibly that the patch has been commited (that requires more configuration
+;; options)
+
 ;; #### Before sending the message, we could check that the contents is ok
 ;; (like, there's no more diff errors and stuff).
 
@@ -53,18 +57,18 @@
 
 ;; #### For the 'gnus mail method, add the possibility to temporarily use a
 ;; different one if the user don't want to start Gnus.
-
+;;
 ;; #### Consider doing a better job of handling overlapping patcher
 ;; instances.  e.g. use a different extent property for each instance,
 ;; and keep a usage count for the ChangeLog files so that they're only
 ;; killed when no instance uses them any more.
-
+;;
 ;; #### Also add an option to kill, not just bury, the mail message when
 ;; it's sent.
-
+;;
 ;; #### When the message is sent, the cvs commit results window should be
 ;; removed and the corresponding buffer buried.
-
+;;
 ;; #### Have a control window to clarify the progress of everything.
 ;; Make it perhaps a small buffer, above the mail message/ChangeLog
 ;; buffer.  It shows what steps have been completed, what haven't, and
@@ -149,7 +153,7 @@
 ;; ===========================================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-3-2")
+(defconst patcher-prcs-major-version "version-3-3")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
 (defconst patcher-prcs-minor-version "1")
 (defconst patcher-version
@@ -507,6 +511,21 @@ simply be removed."
   :group 'patcher-default
   :type 'string)
 
+(defcustom patcher-default-after-diff-hook nil
+  "*Hook run on the output of a Patcher diff comand.
+The functions in this hook should operate on the current buffer and take
+two optional arguments limiting the processing to a buffer region
+(in the absence of arguments, the whole buffer should be processed).
+
+When each function in this hook is run, the point is placed at the
+beginning of the region, and the buffer excursion is saved for you.
+
+There is a special built-in function named `patcher-prcs-diff-convert'
+that can be used in this hook in order to convert a PRCS diff output to
+a traditional one."
+  :group 'patcher-default
+  :type 'hook)
+
 (defcustom patcher-default-diff-line-filter "\\? .*"
   "*Default line filter to pass Patcher diff's through.
 When inserting a diff in Patcher mails, lines matching this regexp will
@@ -542,12 +561,14 @@ this option to t."
 
 (defcustom patcher-default-commit-command "cvs commit -F %s %f"
   "*Default method used by Patcher to commit a patch.
-This command must contain a %s which will be replaced with the name of a
-file containing the commit message log.
-A %f occurring in the command will be replaced with the files affected by
-the patch.  These files can be specified by using `patcher-mail-subproject'
-instead of `patcher-mail' to prepare the patch.  Otherwise, the %f will
-simply be removed."
+- A %s occurring in the command will be replaced with the name of a file
+  containing the commit log message.
+- A %S occuring in the command will be replaced with the commit log message
+  itself.
+- A %f occurring in the command will be replaced with the files affected by
+  the patch.  These files can be specified by using
+  `patcher-mail-subproject' instead of `patcher-mail' to prepare the patch.
+   Otherwise, the %f will simply be removed."
   :group 'patcher-default
   :type 'string)
 
@@ -714,6 +735,10 @@ defined, it is prompted for."
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :diff-command)
 	  string)
+    (list :inline t :tag "After Diff Hook"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :after-diff-hook)
+	  hook)
     (list :inline t :tag "Diff line filter"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :diff-line-filter)
@@ -1171,15 +1196,17 @@ When called interactively, use a prefix to override the commit command."
     (and arg (setq patcher-logmsg-commit-command
 		   (read-shell-command "Commit command: "
 				       patcher-logmsg-commit-command)))
-    (let ((command
-	   (patcher-command (replace-in-string patcher-logmsg-commit-command
-					       "%s"
-					       patcher-logmsg-file-name t)
-			    (if sources
-				(concat (patcher-files-string change-logs)
-					" "
-					sources)
-			      ""))))
+    (let* ((command
+	    (patcher-command
+	     (replace-in-string
+	      (replace-in-string patcher-logmsg-commit-command
+				 "%S" (buffer-substring) t)
+	      "%s" patcher-logmsg-file-name t)
+	     (if sources
+		 (concat (patcher-files-string change-logs)
+			 " "
+			 sources)
+	       ""))))
       ;; Maybe display the commit command, and make sure the user agrees.
       (when (or (not confirm-commits)
 		(save-window-excursion
@@ -1547,6 +1574,37 @@ doing.
       '(start-open t patcher-diff t))
     ))
 
+(defun patcher-prcs-diff-convert (&optional beg end)
+  "Patcher post-processor for PRCS diffs.
+This function removes the PRCS repository-specific path in front of
+filenames to turn the output into a standard diff output.
+This function is meant to be used as part of the :after-diff-hook
+project option"
+  (goto-char (or beg (point-min)))
+  (while (re-search-forward "^\\(Index:\\|---\\|\\+\+\\+\\) " end t)
+    (setq beg (point))
+    (skip-chars-forward "^/")
+    (forward-char 1)
+    (delete-region beg (point)))
+  )
+
+(defun patcher-run-after-diff-hook (buffer &optional beg end)
+  ;; If any, call the after-diff hooks on BUFFER (auxiliary or mail
+  ;; buffer), possibly limiting to the region (BEG END).
+  ;; #### NOTE: remember that patcher-projects is also set in auxiliary
+  ;;buffers.
+  (with-current-buffer buffer
+    (let ((after-diff-hook (patcher-project-option patcher-project
+			    :after-diff-hook)))
+      (when after-diff-hook
+	(patcher-with-progression "Running after diff hooks"
+	  (save-excursion
+	    (mapcar (lambda (func)
+		      (goto-char (point-min))
+		      (funcall func beg end))
+		    after-diff-hook)))))
+    ))
+
 (defun patcher-diff-all ()
   ;; Create a global diff with both ChangeLogs and given files, insert it in
   ;; the current Patcher mail buffer at the patcher-diff-marker position if it
@@ -1563,6 +1621,7 @@ doing.
 	(buffer (patcher-process-output-buffer)))
     (patcher-with-progression "Generating global diff"
       (patcher-call-process command buffer))
+    (patcher-run-after-diff-hook buffer)
     (when (patcher-parse-region nil nil buffer)
       (display-buffer buffer t)
       (patcher-error "\
@@ -1619,6 +1678,7 @@ Error during diff. Please fix the problem and type \
       (patcher-call-process
        (patcher-command command (patcher-files-string patcher-change-logs))
        buffer))
+    (patcher-run-after-diff-hook buffer)
     (when (patcher-parse-region nil nil buffer)
       (display-buffer buffer t)
       (patcher-error "\
@@ -1680,7 +1740,7 @@ Error during diff. Please fix the problem and type \
   (save-excursion
     (let ((diff-extent (patcher-extent 'patcher-diff))
 	  (errors 0)
-	  change-log cmd beg)
+	  change-log cmd beg end)
       ;; #### Don't forget to start-close the diff extent !! A ChangeLog could
       ;; appear at the beginning of the diff.
       (set-extent-property diff-extent 'start-open nil)
@@ -1693,10 +1753,12 @@ Error during diff. Please fix the problem and type \
 	  (setq cmd (patcher-command command
 				     (patcher-file-relative-name change-log)))
 	  (goto-char (extent-start-position extent))
-	  (setq beg (point))
+	  (setq beg (point-marker))
 	  (patcher-delete-extent-and-region extent)
 	  (patcher-call-process cmd)
-	  (setq extent (make-extent beg (point)))
+	  (setq end (point-marker))
+	  (patcher-run-after-diff-hook (current-buffer) beg end)
+	  (setq extent (make-extent beg end))
 	  (set-extent-properties extent
 	    `(start-open t patcher-change-log ,change-log))
 	  (setq errors (+ errors (patcher-extent-error extent)))))
@@ -1738,6 +1800,7 @@ Please type \\[patcher-insert-change-logs] to try again."))
     (patcher-call-process (patcher-command patcher-diff-command
 					   patcher-sources)
 			  buffer))
+  (patcher-run-after-diff-hook buffer)
   (when (patcher-parse-region nil nil buffer)
     (display-buffer buffer t)
     (patcher-error "\

@@ -48,7 +48,7 @@
 @c ====================================================================
 @c Definitions
 @c ====================================================================
-@set VERSION 3.2
+@set VERSION 3.3
 @set COPYRIGHT_DATE 1999-2002
 
 
@@ -809,18 +809,19 @@ When possible, Patcher also tries to check that your project is
 up-to-date with respect to the archive, and will inform you otherwise.
 
 @menu
-* Diff Command::      Specifying the command to generate the patch
-* Line Filter::       Omitting lines from the diff output
-* Patch Restriction:: Specifying the files affected by the patch
-* Patcher Instances:: You can have several instances of Patcher
-* Diff Prologue::     A header is inserted above the patch
+* Diff Command::        Specifying the command to generate the patch
+* After Diff Hook::     Tweaking the diff output
+* Diff Line Filter::    Omitting lines from the diff output
+* Patch Restriction::   Specifying the files affected by the patch
+* Patcher Instances::   You can have several instances of Patcher
+* Diff Prologue::       A header is inserted above the patch
 @end menu
 
 By the way, (re)generating the patch does not necessarily mean that it
 is directly inserted into the mail buffer. This also depends on the
 ChangeLogs behavior (@pxref{ChangeLogs Handling}).
 
-@node Diff Command, Line Filter, Patch Generation, Patch Generation
+@node Diff Command, After Diff Hook, Patch Generation, Patch Generation
 @comment  node-name,  next,  previous,  up
 @subsection Diff Command
 
@@ -834,27 +835,54 @@ calling @code{patcher-mail} or @code{patcher-generate-diff} with a
 prefix argument. Patcher will then prompt you for a new command and use
 it exclusively for this particular patch.
 
-@node Line Filter, Patch Restriction, Diff Command, Patch Generation
+For detail about the format of this option, @xref{Patch Restriction}.
+
+@node After Diff Hook, Diff Line Filter, Diff Command, Patch Generation
 @comment  node-name,  next,  previous,  up
-@subsection Line Filter
+@subsection After Diff Hook
+
+Sometimes, you might want to tweak a little the diff output before doint
+anything with it, for instance, before generating ChangeLog skeletons
+(@pxref{ChangeLogs Handling}), or simply inserting it into the mail
+buffer.
+
+@vindex patcher-default-after-diff-hook
+@vindex :after-diff-hook
+In order to do that, you might want to use the @code{:after-diff-hook}
+project option. It should be a list of function names that will be
+called after each diff output. Each function should take two optional
+arguments delimiting a region to process (no arguments means process the
+whole buffer) and work in the current buffer. The point is originally
+placed at the beginning of the region, and the buffer excursion is saved
+for you.
+
+@findex patcher-prcs-diff-convert
+Note: Patcher provides a special function named
+@code{patcher-prcs-diff-convert} that can be used in this hook in order
+to convert PRCS diff output to a traditional one.
+
+
+@node Diff Line Filter, Patch Restriction, After Diff Hook, Patch Generation
+@comment  node-name,  next,  previous,  up
+@subsection Diff Line Filter
 When generating a global diff, that is, withtout specifying the files
-affected by the patch explicitely (@pxref{Patch Restriction}), you might
-want to avoid certain uninformative lines to appear in the output. A
-typical example is files present in your local copy that are unkown to
-the CVS server. Such files are indicated by a question mark in diff
-outputs.
+affected by the patch explicitely (@pxref{Patch Restriction}), some
+uninformative lines might be present in the output. A typical example is
+files present in your local copy but unkown to the CVS server. Such
+files are indicated by a question mark in diff outputs.
 
 @vindex patcher-default-diff-line-filter
 @vindex :diff-line-filter
 Patcher has a project option named @code{:diff-line-filter} that lets
-you specify lines to omit from the diff outputs. This must be a regular
-expression matching a whole line. Caution however: do not put beginning
-or end of lines markers in your regexp. Patcher will do it for you.
+filter out such unwanted lines when inserting the diff in the mail
+buffer. This must be a regular expression matching a whole line. Caution
+however: do not put beginning or end of lines markers in your regexp.
+Patcher will do it for you.
 
 By default, the value is @code{"\\? .*"}, which excludes files unknown
 to the CVS server.
 
-@node Patch Restriction, Patcher Instances, Line Filter, Patch Generation
+@node Patch Restriction, Patcher Instances, Diff Line Filter, Patch Generation
 @comment  node-name,  next,  previous,  up
 @subsection Patch Restriction
 
@@ -1199,7 +1227,7 @@ this prefix argument is not meant to modify the affected files on the
 command line. It's meant only to punctually modify the commit command
 itself. The affected files are computed automatically by Patcher.
 
-The commit command accepts (and maybe requires) two special constructs:
+The commit command accepts (and maybe requires) special constructs:
 
 @itemize
 @item
@@ -1209,8 +1237,18 @@ the patch is global.
 
 @item
 A @code{%s} occurring in the string will be replaced with the name of
-the log message file.
+a file containing the commit log message (@pxref{Log Message Handling}).
+
+@item
+A @code{%S} occurring in the string will be replaced with the commit log
+message itself (@pxref{Log Message Handling}).
 @end itemize
+
+Please note that a @code{%f} is required in your commit commands, unless
+you know for sure that you will never ever work on a subprojet
+(@pxref{Patch Restriction}). But you never know that. Besides, you
+should always also provide either a @code{%s} or a @code{%S}, unless
+your archival software does not support log messages.
 
 @vindex patcher-default-commit-command
 @vindex :commit-command
@@ -1662,7 +1700,7 @@ this, please see how it's done for the built-in methods.
 @item :subject-prefix
 @vindex :subject-prefix
 @vindex patcher-default-subject-prefix
-Default prefix for the subject of Patcher mails, or @code{nil}
+Prefix for the subject of Patcher mails, or @code{nil}
 
 A @code{%n} occurring in this string will be replaced with the project's
 name. A space will be inserted between the prefix and the rest of the
@@ -1678,7 +1716,7 @@ The same, but for committed patches.
 @item :subject
 @vindex :subject
 @vindex patcher-default-subject
-Default subject to use when preparing a Patcher mail, or @code{nil}
+Subject to use when preparing a Patcher mail, or @code{nil}
 
 A @code{%n} occurring in this string will be replaced with the project's
 name. Please note that this is used only to provide a default value for
@@ -1687,7 +1725,7 @@ prompted subjects. Subjects are always prompted for.
 @item :mail-prologue
 @vindex :mail-prologue
 @vindex patcher-default-mail-prologue
-Default string to insert at the beginning of every Patcher mail, or
+String to insert at the beginning of every Patcher mail, or
 @code{nil}.
 
 @item :change-logs-updating
@@ -1754,7 +1792,7 @@ ChangeLog entries don't appear at all.
 @item :change-logs-prologue
 @vindex :change-logs-prologue
 @vindex patcher-default-change-logs-prologue
-Default string to insert just before ChangeLogs in every Patcher mail.
+String to insert just before ChangeLogs in every Patcher mail.
 
 This applies when ChangeLog additions appear verbatim in the message. A
 @code{%f} occurring in this string will be replaced with the ChangeLog
@@ -1800,7 +1838,7 @@ the source and ChangeLog files.
 @item :diff-command
 @vindex :diff-command
 @vindex patcher-default-diff-command
-Default method used by Patcher to generate a patch.
+Method used by Patcher to generate a patch.
 
 @findex patcher-mail-subproject
 A @code{%f} occurring in this string will be replaced with the files
@@ -1809,10 +1847,25 @@ affected by the patch. These files can be specified by using
 the patch, or by using a permanent subproject. Otherwise, the @code{%f}
 will simply be removed.
 
+@item :after-diff-hook
+@vindex :after-diff-hook
+@vindex patcher-default-after-diff-hook
+Hook to run on Patcher diff outputs.
+
+Each function should take two optional arguments delimiting the diff
+region (no argument means process the whole buffer) and work in the
+current buffer. The point is placed at the beginning of the region, and
+the buffer excursion is saved for you.
+
+@findex patcher-prcs-diff-convert
+There is a special built-in function named
+@code{patcher-prcs-diff-convert} that can be used in this hook to
+convert PRCS diff output to a traditional one.
+
 @item :diff-line-filter
 @vindex :diff-line-filter
 @vindex patcher-default-diff-line-filter
-Default line filter to pass Patcher diff's through.
+Line filter to pass Patcher diff's through.
 
 When inserting a diff in Patcher mails, lines matching this regexp will
 be excluded. Note: the regexp must match the whole line. Don't add
@@ -1842,15 +1895,16 @@ Boolean indicating whether you're likely to commit you changes by yourself.
 @item :commit-command
 @vindex :commit-command
 @vindex patcher-default-commit-command
-Default method used by Patcher to commit a patch.
+Method used by Patcher to commit a patch.
 
 @findex patcher-mail-subproject
-This command must contain a @code{%s} which will be replaced with the
-name of a file containing the commit message log. A @code{%f} occurring
-in the command will be replaced with the files affected by the patch.
-These files can be specified by using @code{patcher-mail-subproject}
-instead of @code{patcher-mail} to prepare the patch, or by using a
-permanent subproject. Otherwise, the @code{%f} will simply be removed.
+This command should contain either a @code{%s} or a @code{%S} which will
+be replaced with the name of a file containing the commit log message,
+or he log message itself, respectively. A @code{%f} occurring in the
+command will be replaced with the files affected by the patch. These
+files can be specified by using @code{patcher-mail-subproject} instead
+of @code{patcher-mail} to prepare the patch, or by using a permanent
+subproject. Otherwise, the @code{%f} will simply be removed.
 
 @item :confirm-commits
 @vindex :confirm-commits
@@ -1927,7 +1981,7 @@ instructed to remove them when they are not needed anymore.
 @item :to-address
 @vindex :to-address
 @vindex patcher-default-to-address
-Default email address to use when sending a Patcher mail.
+Email address to use when sending a Patcher mail.
 
 This variable is used by all mail methods except the gnus one. If not
 defined, it is prompted for.
@@ -1935,7 +1989,7 @@ defined, it is prompted for.
 @item :gnus-group
 @vindex :gnus-group
 @vindex patcher-default-gnus-group
-Default Gnus group to use when sending a Patcher mail.
+Gnus group to use when sending a Patcher mail.
 
 This variable is used only by the @code{gnus} mail method. The mail
 sending process will behave as if you had type @samp{C-u a} in the
