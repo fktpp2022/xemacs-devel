@@ -8,7 +8,7 @@
 ;; $Date$
 
 ;; Author: Shane Holder <holder@rsn.hp.com>
-;; Adapted-By: Steve Baur <steve@altair.xemacs.org>
+;; Adapted-By: Steve Baur <steve@xemacs.org>
 ;; Further adapted by: Shane Holder <holder@rsn.hp.com>
 ;; Keywords: internal, maint
 
@@ -31,7 +31,7 @@
 
 ;;; Commentary:
 
-;; Adapted from Shane Holder's bench.el by steve@altair.xemacs.org.
+;; Adapted from Shane Holder's bench.el by steve@xemacs.org.
 
 ;; To run
 ;; Extract the shar file in /tmp, or modify bench-lisp-file to

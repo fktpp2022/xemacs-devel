@@ -21,7 +21,7 @@
 
 ;;; Commentary:
 
-;; Written by Jamie Zawinski <jwz@netscape.com>, 19-jan-91.
+;; Written by Jamie Zawinski <jwz@jwz.org>, 19-jan-91.
 ;; Minor fixes by Martin Buchholz, 14-may-97.
 ;; Last modified  14-may-97.
 ;;
