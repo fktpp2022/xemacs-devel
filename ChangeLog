@@ -1,3 +1,8 @@
+2000-12-12  Martin Buchholz  <martin@xemacs.org>
+
+	* profile.el (profile-results): Prettier pretty-printing.
+	(For prettiest results, needs fixes to `format')
+
 2000-10-25  Yoshiki Hayashi  <yoshiki@xemacs.org>
 
 	* checkdoc.el: New file.
