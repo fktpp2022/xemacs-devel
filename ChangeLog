@@ -1,3 +1,7 @@
+2003-05-18  Norbert Koch  <viteno@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.55 released.
+
 2003-05-14  Vin Shelton  <acs@xemacs.org>
 
 	* Makefile (REQUIRES): Added eterm in order to find term.el.
