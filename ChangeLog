@@ -1,3 +1,7 @@
+2003-07-30  Norbert Koch  <viteno@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.56 released.
+
 2003-07-29  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 3.5 is released.
