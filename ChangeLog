@@ -1,3 +1,37 @@
+1998-03-03  Markus Linnala  <maage@cs.tut.fi>
+
+	* find-gc.el (trace-call-tree): Use make to make RTL's.
+	(find-gc-unsafe): Print output to buffer. Change
+	garbage_collecting function from Fgarbage_collect_1 to
+	garbage_collect_1.
+	(emacs-source-directory): Change default.
+	(source-files): Try to get default from src directory.
+
+1998-03-04  Jens-Ulrik Petersen  <petersen@kurims.kyoto-u.ac.jp>
+
+	* find-func.el (find-function-regexp): New variable, taken from
+	former constant in `find-function-noselect'.  Can now find
+	function definitions with parameters on a new line (suggested by
+	Christoph Wedler <wedler@fmi.uni-passau.de>).
+	(find-variable-regexp): New variable.
+	(find-function-search-for-symbol): New function of stuff taken out 
+	of `find-function-noselect'
+	(find-function-noselect): Use it and `find-function-regexp'.
+	(find-function-read): Renamed from `find-function-read-function'.
+	With optional arg now read a variable.
+	(find-function-do-it): Added parameter to indicate if a variable
+	is being searched for.
+	(find-function): Use `find-function-read'.
+	(find-function-other-window): Ditto.
+	(find-function-other-frame): Ditto.
+	(find-variable-noselect): New function for finding the point of
+	definition of variables, modeled on `find-function-noselect'.
+	(find-variable): New function.
+	(find-variable-other-window): Ditto.
+	(find-variable-other-frame): Ditto.
+	(find-variable-at-point): New function for "help".
+	(ctl-x-map): Bind find-variable functions.
+
 1998-02-08  Kyle Jones  <kyle_jones@wonderworks.com>
 
 	* xemacs-devel/pretty-print.el: Don't bind keys when
