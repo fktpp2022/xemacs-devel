@@ -39,7 +39,7 @@ include ../../XEmacs.rules
 
 GENERATED += custom-load.elc
 
-all:: $(ELCS) auto-autoloads.elc custom-load.elc $(TEXI_FILES:%.texi=%.info)
+compile:: $(ELCS) auto-autoloads.elc custom-load.elc $(TEXI_FILES:%.texi=%.info)
 
 html:
 	$(MAKE) $(MFLAGS) -C texi html
