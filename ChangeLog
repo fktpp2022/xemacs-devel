@@ -1,10 +1,13 @@
 2002-03-04  Steve Youngs  <youngs@xemacs.org>
 
 	* patch-keywords.el: Conditionalise key binding on choice of MUA.
+	Update 'Commentary'.
 	(patch-keywords-insert-vm): New.
 	(patch-keywords-insert-gnus): New, renamed from
 	`patch-keywords-insert'. 
 	(patch-review-mua): Enable VM.
+	(patch-keywords): Update doc string.
+	(patch-keywords-insert-vm): Update doc string.
 
 2002-02-25  Didier Verna  <didier@xemacs.org>
 

@@ -6,7 +6,7 @@
 ;; Author:        Steve Youngs <youngs@xemacs.org>
 ;; Maintainer:    Steve Youngs <youngs@xemacs.org>
 ;; Created:       2002-01-14
-;; Last-Modified: <2002-03-04 02:42:20 (steve)>
+;; Last-Modified: <2002-03-04 07:18:01 (steve)>
 ;; Keywords:      maint
 
 ;; This file is part of XEmacs
@@ -33,13 +33,19 @@
 ;;  "keywords" can later be used as an aid to patch tracking.
 
 ;;  At this stage, this file is probably only useful to anyone who
-;;  reviews patches submitted to <xemacs-patches@xemacs.org> (and is
-;;  using Gnus for email).
+;;  reviews patches submitted to <xemacs-patches@xemacs.org>.
 
-;;  To use: simply add '(require 'patch-keywords)' to your
-;;  '~/.xemacs/init.el' and then when you are following up to a patch
-;;  submission (in `message-mode') hitting 'M-p' will prompt you for
-;;  the keywords you wish to add to the message.
+;;  To use: 
+;;    - M-x customize-group RET patch-review RET
+;;       Change things to your liking.
+;;    - (require 'patch-keywords)
+;;       In your ~/.xemacs/init.el
+
+;;  Then when your are following up to a patch submission, just hit
+;;  'M-p'.  You'll be prompted for the keywords to apply to the
+;;  message.  You can use the history mechanism to select keywords.
+;;  Enter a null keyword (just hit 'RET') to terminate the list of
+;;  keywords.
 
 ;;  The keywords are added to 3 separate places in the message.
 ;;    - In abbreviated form (1st character of each keyword) enclosed
@@ -77,10 +83,7 @@
   "List of keywords used for reviewing patches.
 
 The default values are the keywords currently used by the XEmacs
-Review Board.  There is a slight inconsistency here because \"4\"
-and \"5\" are not complete keywords.  They represent \"21.4\" and
-\"21.5\" respectively.  They are cut down here for the convenience
-of a `replace-match'."
+Review Board."
   :group 'patch-review
   :type '(repeat (string :tag "Review Action Keyword"))
   :tag "Action Keywords")
@@ -230,8 +233,8 @@ Argument PATCH-KEY A list of action keywords as defined in
 history mechanism.
 
 Insert abbreviated (1st char) keywords at the beginning of the subject
-header.  Full keywords into the \"X-Reviewer-Action:\" header, if
-present, and also at the start of the message body.
+header.  Full keywords into the \"X-Reviewer-Action:\" header, and
+also at the start of the message body.
 
 This function also sets followups to xemacs-beta@xemacs.org."
   (interactive
