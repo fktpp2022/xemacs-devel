@@ -32,22 +32,6 @@ ELCS = bench.elc checkdoc.elc docref.elc eldoc.elc elp.elc eval-expr.elc \
 	lisp-file-db.elc patcher.elc profile.elc pretty-print.elc \
 	reposition.elc trace.elc patch-keywords.elc
 
-TEXI_FILES = texi/patcher.texi
-INFO_FILES = texi/patcher.info*
+EXPLICIT_DOCS = texi/patcher.texi
 
 include ../../XEmacs.rules
-
-GENERATED += custom-load.elc
-
-compile:: $(ELCS) auto-autoloads.elc custom-load.elc $(TEXI_FILES:%.texi=%.info)
-
-html:
-	$(MAKE) $(MFLAGS) -C texi html
-
-binkit: binkit-common
-
-clean::
-	(cd texi; $(MAKE) clean)
-
-distclean::
-	(cd texi; $(MAKE) distclean)
