@@ -1,3 +1,7 @@
+2001-09-04  Jeff Mincy  <jeff@delphioutpost.com>  
+
+	* hide-copyleft.el (hide-copyleft-region): Make it interactive.
+
 2001-07-14  Steve Youngs  <youngs@xemacs.org>
 
 	* ibuffer.el: Move to edit-utils package.

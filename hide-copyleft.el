@@ -137,6 +137,7 @@ with C-u \\[hide-copyleft-region]."
 
 ;;;###autoload
 (defun unhide-copyleft-region ()
+  (interactive)
   "If the legal nonsense at the top of this file is elided, make it visible again."
   (save-excursion
     (save-restriction
