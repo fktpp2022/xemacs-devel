@@ -249,15 +249,16 @@ look nicer."
   (interactive "P")
   (pp-macroexpand-internal 'pp-macroexpand-all replace))
 
-(define-key emacs-lisp-mode-map '(control meta m) 'macroexpand-sexp)
-(define-key emacs-lisp-mode-map '(control meta M) 'macroexpand-all-sexp)
-(define-key emacs-lisp-mode-map '(control symbol m) 'prettyexpand-sexp)
-(define-key emacs-lisp-mode-map '(control symbol M) 'prettyexpand-all-sexp)
+;; XEmacs: don't do this at load time.
+;;(define-key emacs-lisp-mode-map '(control meta m) 'macroexpand-sexp)
+;;(define-key emacs-lisp-mode-map '(control meta M) 'macroexpand-all-sexp)
+;;(define-key emacs-lisp-mode-map '(control symbol m) 'prettyexpand-sexp)
+;;(define-key emacs-lisp-mode-map '(control symbol M) 'prettyexpand-all-sexp)
 
-(define-key lisp-interaction-mode-map '(control meta m) 'macroexpand-sexp)
-(define-key lisp-interaction-mode-map '(control meta M) 'macroexpand-all-sexp)
-(define-key lisp-interaction-mode-map '(control symbol m) 'prettyexpand-sexp)
-(define-key lisp-interaction-mode-map '(control symbol M) 'prettyexpand-all-sexp)
+;;(define-key lisp-interaction-mode-map '(control meta m) 'macroexpand-sexp)
+;;(define-key lisp-interaction-mode-map '(control meta M) 'macroexpand-all-sexp)
+;;(define-key lisp-interaction-mode-map '(control symbol m) 'prettyexpand-sexp)
+;;(define-key lisp-interaction-mode-map '(control symbol M) 'prettyexpand-all-sexp)
 
 
 ;; Macro expansion (internals)

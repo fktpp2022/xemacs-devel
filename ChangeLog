@@ -1,3 +1,8 @@
+1998-02-08  Kyle Jones  <kyle_jones@wonderworks.com>
+
+	* xemacs-devel/pretty-print.el: Don't bind keys when
+	  loaded.
+
 1998-02-01  SL Baur  <steve@altair.xemacs.org>
 
 	* eldoc.el (eldoc-mode): Append to post-command-hook.
