@@ -6,7 +6,7 @@
 ;; Author:        Steve Youngs <youngs@xemacs.org>
 ;; Maintainer:    Steve Youngs <youngs@xemacs.org>
 ;; Created:       2002-01-14
-;; Last-Modified: <2002-01-24 09:59:57 (steve)>
+;; Last-Modified: <2002-03-04 02:42:20 (steve)>
 ;; Keywords:      maint
 
 ;; This file is part of XEmacs
@@ -88,13 +88,12 @@ of a `replace-match'."
 (defcustom patch-review-mua 'gnus
   "The MUA (Mail User Agent) you use for reviewing patches.
 
-Currently, the only MUA that is supported is Gnus.  VM isn't supported
-yet, but hopefully soon.  Should we even bother with things like MEW
-or Rmail?"
+Currently, the only MUAs that are supported are Gnus and VM.  Should
+we even bother with things like MEW or Rmail?"
   :group 'patch-review
   :type '(choice
 	  (item gnus)
-	  (item vm\ \(Not\ Supported\))
+	  (item vm)
 	  (item mew\ \(Not\ Supported\))
 	  (item rmail\ \(Not\ Supported\)))
   :tag "MUA")
@@ -140,7 +139,7 @@ in Gnus 5.8.8."
 	  (goto-char eoh)))
     (beginning-of-line n)))
 
-(defun patch-keywords-insert (patch-key)
+(defun patch-keywords-insert-gnus (patch-key)
   "Insert the action keywords into patch followups.
 
 Argument PATCH-KEY A list of action keywords as defined in
@@ -223,8 +222,83 @@ This function also sets followups to xemacs-beta@xemacs.org."
     (insert-string patch-key)
     (insert-string "\n\n")))
 
-;; Bind 'patch-keywords-insert' to M-p in 'message-mode'
-(define-key message-mode-map "\M-p" 'patch-keywords-insert)
+(defun patch-keywords-insert-vm (patch-key)
+  "Insert the action keywords into patch followups.
+
+Argument PATCH-KEY A list of action keywords as defined in
+`patch-keywords'.  They may be chosen interactively via the
+history mechanism.
+
+Insert abbreviated (1st char) keywords at the beginning of the subject
+header.  Full keywords into the \"X-Reviewer-Action:\" header, if
+present, and also at the start of the message body.
+
+This function also sets followups to xemacs-beta@xemacs.org."
+  (interactive
+   (let
+       ((hist patch-keywords)
+        key
+        keys)
+     (while (not
+             (string-equal
+              (setq key
+                    (read-string
+		     "Enter patch keywords (or RET to finish): " "" 'hist))
+              ""))
+       (setq keys (cons key keys)))
+     (list (mapconcat 'identity (reverse keys) " "))))
+  (if (string-equal patch-key "")
+      (error "Choose at least one patch-key from %s"
+             (mapconcat 'identity patch-keywords ", ")))
+  (save-excursion
+    ;; We need to preserve the original subject header so something
+    ;; like "fix for 21.5 not for 21.4" doesn't turn into "fix for
+    ;; 21.5not for 21.4"
+    (mail-subject)
+    (patch-keywords-message-beginning-of-line)
+    (re-search-forward ".*$" (eolp) t)
+    (let ((oldsub (match-string 0))
+	  (keywords (concat "\\("
+			    (regexp-opt patch-keywords)
+			    "\\) ")))
+      ;; Clear the original subject (reinstate it later)
+      (patch-keywords-message-beginning-of-line)
+      (if (re-search-forward ".*$" (eolp) t)
+	  (replace-match ""))
+      ;; Insert the long patch keywords
+      (insert-string
+       (concat "[" patch-key " ]"))
+      (insert-string " ")
+      ;; Convert to abbreviated patch keywords
+      (patch-keywords-message-beginning-of-line)
+      (save-restriction
+        (narrow-to-region (point) (point-at-eol))
+        (while (re-search-forward keywords (eolp) t)
+          (let ((keyword (match-string 1)))
+            (if (save-match-data
+                  (string-match "\\`[.0-9]+\\'" keyword))
+                (replace-match (match-string 1))
+              (replace-match (substring (match-string 1) 0 1))))))
+      ;; Reinstate the original subject header after the keywords
+      (end-of-line)
+      (insert-string oldsub))
+    ;; Insert keywords into the 'X-Reviewer-Action:' header
+    (goto-line 0)
+    (insert-string (concat "X-Reviewer-Action: " patch-key "\n"))
+    ;; Set followups to go to xemacs-beta
+    (goto-line 0)
+    (insert-string "Mail-Followup-To: ")
+    (insert-string (concat patch-keywords-followup-to "\n"))
+    ;; Insert the keywords into the body of the message
+    (mail-text)
+    (insert-string patch-key)
+    (insert-string "\n\n")))
+
+;; Bind 'patch-keywords-insert-MUA' to M-p.
+(cond ((string= patch-review-mua "gnus")
+       (define-key message-mode-map "\M-p" 'patch-keywords-insert-gnus))
+      ((string= patch-review-mua "vm")
+       (define-key mail-mode-map "\M-p" 'patch-keywords-insert-vm)))
 
 (provide 'patch-keywords)
 
