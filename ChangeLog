@@ -1,3 +1,7 @@
+2000-10-25  Yoshiki Hayashi  <yoshiki@xemacs.org>
+
+	* checkdoc.el: New file.
+
 2000-10-05  Martin Buchholz  <martin@xemacs.org>
 
 	* *: Mega typo fix.

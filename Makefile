@@ -27,9 +27,10 @@ PKG_TYPE = single-file
 REQUIRES = xemacs-base
 CATEGORY = libs
 
-ELCS = bench.elc docref.elc eldoc.elc elp.elc eval-expr.elc find-func.elc \
-	find-gc.elc hide-copyleft.elc ielm.elc lisp-file-db.elc profile.elc \
-	pretty-print.elc reposition.elc trace.elc
+ELCS = bench.elc checkdoc.elc docref.elc eldoc.elc elp.elc eval-expr.elc \
+	find-func.elc find-gc.elc hide-copyleft.elc ielm.elc \
+	lisp-file-db.elc profile.elc pretty-print.elc reposition.elc \
+	trace.elc
 
 include ../../XEmacs.rules
 
