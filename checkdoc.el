@@ -320,7 +320,7 @@ variable `checkdoc-common-verbs-wrong-voice' if you wish to add your own."
   :type 'boolean)
 
 (defvar checkdoc-generate-compile-warnings-flag nil
-  "Non-nil means generage warnings in a buffer for browsing.
+  "Non-nil means generate warnings in a buffer for browsing.
 Do not set this by hand, use a function like `checkdoc-current-buffer'
 with a universal argument.")
 
@@ -493,9 +493,9 @@ be re-created.")
 ;;
 ;;;###autoload
 (defun checkdoc ()
-  "Interactivly check the entire buffer for style errors.
-The current status of the ckeck will be displayed in a buffer which
-the users will view as each check is completed."
+  "Interactively check the entire buffer for style errors.
+The current status of the check will be displayed in a buffer for
+user to view as each check is completed."
   (interactive)
   (let ((status (list "Checking..." "-" "-" "-"))
 	(checkdoc-spellcheck-documentation-flag
@@ -542,7 +542,7 @@ the users will view as each check is completed."
 (defun checkdoc-display-status-buffer (check)
   "Display and update the status buffer for the current checkdoc mode.
 CHECK is a vector stating the current status of each test as an
-element is the status of that level of teset."
+element is the status of that level of test."
   (let (temp-buffer-setup-hook)
     (with-output-to-temp-buffer " *Checkdoc Status*"
       (with-current-buffer " *Checkdoc Status*"
@@ -590,11 +590,11 @@ checkdoc status window instead of the usual behavior."
 			       'checkdoc-next-message-error)))
 
 (defun checkdoc-interactive-loop (start-here showstatus findfunc)
-  "Interactivly loop over all errors that can be found by a given method.
+  "Interactively loop over all errors that can be found by a given method.
 Searching starts at START-HERE.  SHOWSTATUS expresses the verbosity
-of the search, and wether ending the search will auto-exit this function.
+of the search, and whether ending the search will auto-exit this function.
 FINDFUNC is a symbol representing a function that will position the
-cursor, and return error message text to present the the user.  It is
+cursor, and return error message text to present to the user.  It is
 assumed that the cursor will stop just before a major sexp, which will
 be highlighted to present the user with feedback as to the offending
 style."
@@ -781,7 +781,7 @@ perform the fix."
       msg)))
 
 (defun checkdoc-next-message-error (enable-fix)
-  "Find and return the next checkdoc mesasge related error list, or nil.
+  "Find and return the next checkdoc message related error list, or nil.
 Only text for error and `y-or-n-p' strings are checked.  See
 `checkdoc-next-error' for details on the return value.
 Argument ENABLE-FIX turns on the auto-fix feature.  This argument
@@ -2549,22 +2549,22 @@ Argument TYPE specifies the type of question, such as `error or `y-or-n-p."
 	       ;; If we see a ?, then replace with "? ".
 	       (if (checkdoc-autofix-ask-replace
 		    (match-beginning 0) (match-end 0)
-		    "y-or-n-p text should end with \"? \".  Fix? "
+		    "`y-or-n-p' argument should end with \"? \".  Fix? "
 		    "? " t)
 		   nil
 		 (checkdoc-create-error
-		  "y-or-n-p text should end with \"? \""
+		  "`y-or-n-p' argument should end with \"? \""
 		  (match-beginning 0) (match-end 0)))
 	     (if (save-excursion (forward-sexp 1)
 				 (forward-char -2)
 				 (looking-at " "))
 		 (if (checkdoc-autofix-ask-replace
 		      (match-beginning 0) (match-end 0)
-		      "y-or-n-p text should end with \"? \".  Fix? "
+		      "`y-or-n-p' argument should end with \"? \".  Fix? "
 		      "? " t)
 		     nil
 		   (checkdoc-create-error
-		    "y-or-n-p text should end with \"? \""
+		    "`y-or-n-p' argument should end with \"? \""
 		    (match-beginning 0) (match-end 0)))
 	       (if (and ;; if this isn't true, we have a problem.
 		    (save-excursion (forward-sexp 1)
@@ -2572,11 +2572,11 @@ Argument TYPE specifies the type of question, such as `error or `y-or-n-p."
 				    (looking-at "\""))
 		    (checkdoc-autofix-ask-replace
 		     (match-beginning 0) (match-end 0)
-		     "y-or-n-p text should end with \"? \".  Fix? "
+		     "`y-or-n-p' argument should end with \"? \".  Fix? "
 		     "? \"" t))
 		   nil
 		 (checkdoc-create-error
-		  "y-or-n-p text should end with \"? \""
+		  "`y-or-n-p' argument should end with \"? \""
 		  (match-beginning 0) (match-end 0)))))))
      ;; Now, let's just run the spell checker on this guy.
      (checkdoc-ispell-docstring-engine (save-excursion (forward-sexp 1)

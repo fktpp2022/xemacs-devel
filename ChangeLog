@@ -1,3 +1,13 @@
+2002-07-18  Adrian Aichner  <adrian@xemacs.org>
+
+	* checkdoc.el (checkdoc-generate-compile-warnings-flag): Typo
+	fixing sync with GNU Emacs.
+	* checkdoc.el (checkdoc): Ditto (plus some re-wording).
+	* checkdoc.el (checkdoc-display-status-buffer): Ditto.
+	* checkdoc.el (checkdoc-interactive-loop): Ditto.
+	* checkdoc.el (checkdoc-next-message-error): Ditto.
+	* checkdoc.el (checkdoc-message-text-engine): Ditto.
+
 2002-07-14  Steve Youngs  <youngs@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.47 released.
