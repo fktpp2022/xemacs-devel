@@ -1,3 +1,8 @@
+2002-06-09  Adrian Aichner  <adrian@xemacs.org>
+
+	* Makefile (clean): New.  Hook in texi/Makefile.
+	* Makefile (distclean): New.  Ditto.
+
 2002-05-20  Steve Youngs  <youngs@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.44 released.

@@ -47,3 +47,9 @@ html:
 srckit: srckit-std
 
 binkit: binkit-common
+
+clean::
+	(cd texi; $(MAKE) clean)
+
+distclean::
+	(cd texi; $(MAKE) distclean)

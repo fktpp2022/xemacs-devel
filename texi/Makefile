@@ -28,7 +28,7 @@ mostlyclean:
               *.vr *.vrs *.pg *.pgs *.ky *.kys
 clean:: mostlyclean
 	rm -f $(HTML_FILES)
-distclean:  clean
+distclean::  clean
 realclean:  clean
 extraclean: clean
 	-rm -f *~ \#*

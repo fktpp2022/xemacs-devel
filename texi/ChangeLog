@@ -1,3 +1,8 @@
+2002-06-09  Adrian Aichner  <adrian@xemacs.org>
+
+	* Makefile (distclean): Convert to double-colon according to
+	XEmacs.rules change.
+
 2002-05-17  Adrian Aichner  <adrian@xemacs.org>
 
 	* patcher.texi (Patcher Entry Points): Add space between @deffn
