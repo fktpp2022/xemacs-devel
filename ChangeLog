@@ -1,3 +1,7 @@
+2003-01-07  Didier Verna  <didier@xemacs.org>
+
+	* Patcher 3.4 is released.
+
 2003-01-03  Rendhalver [Peter Brown]  <rendhalver@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.50 released.
@@ -21,15 +25,6 @@
 	* .cvsignore: Remove files now handled automatically by CVS.
 	* Makefile: Use `compile' instead of hard-coded `all'.
 
-	* patcher.el (patcher-file-relative-name):
-	* patcher.el (patcher-process-output-buffer):
-	* patcher.el (patcher-parse-region):
-	* patcher.el (patcher-generate-change-logs):
-	* patcher.el (patcher-commit-change):
-	Use default-directory instead of dired function (default-directory).
-	Put ChangeLog files in order in buffer list directly below current
-	buffer (*mail*), instead of leaving them buried.
-	
 	* profile.el:
 	* profile.el (profile-results):
 	* profile.el (profile):
@@ -54,12 +49,12 @@
 	together allow you full control over the profiling process and
 	allow you to properly implement things like nested profile runs,
 	combining many different profile results into a whole, etc.
-	
+
 	Remove obsolete (4 years old) pretty-print-profiling-info.
 	Remove profile-call-count-results.  Call counts and now an
 	integral part of the profiling info, and the only real benefit
 	of this function (sort by call-count) is an argument or C-u to
-	profile-results.  
+	profile-results.
 
 2002-10-15  Ville Skyttä  <scop@xemacs.org>
 

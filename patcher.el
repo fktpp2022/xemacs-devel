@@ -1,13 +1,13 @@
 ;;; patcher.el --- Utility for mailing patch information
 
-;; Copyright (C) 1999-2002 Didier Verna.
+;; Copyright (C) 1999-2003 Didier Verna.
 
 ;; PRCS: $Id$
 
 ;; Author:        Didier Verna <didier@xemacs.org>
 ;; Maintainer:    Didier Verna <didier@xemacs.org>
 ;; Created:       Tue Sep 28 18:12:43 1999
-;; Last Revision: Tue Jan 22 15:14:34 2002
+;; Last Revision: Tue Jan  7 19:20:14 2003
 ;; Keywords:      maint
 
 ;; This file is part of Patcher.
@@ -153,7 +153,7 @@
 ;; ===========================================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-3-3")
+(defconst patcher-prcs-major-version "branch-3-4")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
 (defconst patcher-prcs-minor-version "2")
 (defconst patcher-version
@@ -252,7 +252,7 @@
   ;; Construct a filename from FILE relative to DIR (default directory if not
   ;; given). Unless RAW is given, force unix syntax
   (let ((directory-sep-char (if raw directory-sep-char ?/)))
-    (or dir (setq dir (default-directory)))
+    (or dir (setq dir default-directory))
     (file-relative-name (expand-file-name file (expand-file-name dir))
 			(expand-file-name dir))
     ))
@@ -324,7 +324,7 @@
   ;; because auxiliary buffers are currently used only in one Lisp shot, so
   ;; there's no risk of Patcher instances overlapping.
   (let ((project patcher-project)
-	(directory (default-directory))
+	(directory default-directory)
 	(buffer (get-buffer-create " *Patcher Process Output*")))
     (or mail-buffer (setq mail-buffer (current-buffer)))
     (with-current-buffer buffer
@@ -1433,7 +1433,7 @@ doing.
 	  (if (string-match basename-re file)
 	      (setq dirname  (match-string 1 file))
 	    (setq dirname ""))
-	  (setq absfile (expand-file-name file (default-directory)))
+	  (setq absfile (expand-file-name file default-directory))
 	  (setq beg (point-at-bol))
 	  (setq end (or (save-excursion
 			  (and (re-search-forward file-re max t)
@@ -1441,7 +1441,7 @@ doing.
 			max))
 	  (setq change-log
 		(with-temp-buffer
-		  (cd (expand-file-name dirname (default-directory)))
+		  (cd (expand-file-name dirname default-directory))
 		  (find-change-log)))
 	  (let ((extent (make-extent beg end)))
 	    (set-extent-properties extent '(start-open t duplicable t))
@@ -1464,7 +1464,7 @@ doing.
       (narrow-to-region (or min (point-min)) (or max (point-max)))
       (require 'add-log)
       (patch-to-change-log
-       (default-directory)
+       default-directory
        :my-name (patcher-project-option patcher-project
 		  :change-logs-user-name)
        :my-email (patcher-project-option patcher-project
@@ -1476,6 +1476,18 @@ doing.
        ;; in an auxiliary buffer. Otherwise, we're in a Patcher mail one.
        :extent-property-value (or patcher-mail-buffer (current-buffer)))
       (widen))
+    ;; patch-to-change-log has the unfortunate side effect of burying all
+    ;; the ChangeLog buffers when it's done.  this is exactly the opposite
+    ;; of what we want, since once the ChangeLogs have been generated, the
+    ;; next step is to go visit them.  so put them (in order!) directly
+    ;; below the current buffer.
+    (let ((topbuf (car (buffer-list))))
+      (dolist (x (patcher-files-buffers
+		  (symbol-value-in-buffer
+		   'patcher-change-logs
+		   (or patcher-mail-buffer (current-buffer)))))
+	(bury-buffer x topbuf))
+      (bury-buffer topbuf (car (buffer-list))))
     ))
 
 (defun patcher-ungenerate-change-logs ()
@@ -2210,7 +2222,7 @@ ChangeLog files affected by the commit: they are computed automatically."
        (patcher-error "Change already committed !"))
   (let* ((buffer (generate-new-buffer "*Patcher Log Message*"))
 	 (project patcher-project)
-	 (directory (default-directory))
+	 (directory default-directory)
 	 (mail-buffer (current-buffer)))
     (with-current-buffer buffer
       (patcher-logmsg-mode)
@@ -2249,6 +2261,19 @@ See the variable `patcher-subprojects' or the function
 		   (read-shell-command "Diff command: " patcher-diff-command)))
     (patcher-generate-diff-1)))
 
+(defun patcher-insert-patcher-header ()
+  ;; Insert a Patcher version header in the message.
+  (save-excursion
+    (goto-char (point-min))
+    (unless (re-search-forward "^X-Generated-By: Patcher " nil t)
+      ;; This search can fail in case of fake mail method.
+      (when (re-search-forward
+	     (concat "^" (regexp-quote mail-header-separator)) nil t)
+	(goto-char (point-at-bol))
+	(insert "X-Generated-By: " (patcher-version) "\n")))
+    ))
+
+
 (defcustom patcher-minor-mode-string " Patch"
   "*String to use in the modeline when Patcher minor mode is active."
   :group 'patcher
@@ -2282,6 +2307,7 @@ this, unless you know what you're doing.
   (setq patcher-minor-mode
 	(if (null arg) (not patcher-minor-mode)
 	  (> (prefix-numeric-value arg) 0)))
+  (patcher-insert-patcher-header)
   (run-hooks 'patcher-minor-mode-hook))
 
 (add-minor-mode

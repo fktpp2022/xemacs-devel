@@ -2,14 +2,14 @@
 
 @c patcher.texi --- Patcher documentation
 
-@c Copyright (C) 2002 Didier Verna.
+@c Copyright (C) 2002-2003 Didier Verna.
 
 @c PRCS: $Id$
 
 @c Author:        Didier Verna <didier@lrde.epita.fr>
 @c Maintainer:    Didier Verna <didier@lrde.epita.fr>
 @c Created:       Sun Apr 21 21:34:06 2002 under XEmacs 21.5 (beta 1)
-@c Last Revision: Tue May 14 16:40:54 2002
+@c Last Revision: Tue Jan  7 19:18:41 2003
 
 @c This file is part of Patcher.
 
@@ -48,8 +48,8 @@
 @c ====================================================================
 @c Definitions
 @c ====================================================================
-@set VERSION 3.3.1
-@set COPYRIGHT_DATE 1999-2002
+@set VERSION 3.4
+@set COPYRIGHT_DATE 1999-2003
 
 
 @c ====================================================================
@@ -256,7 +256,7 @@ I also provide Patcher as a stand-alone package. This is mainly for my
 personal usage (when developing and debugging new versions) but you
 might want to use it if you're not interested in the rest of
 @file{xemacs-devel}. The stand-alone version of Patcher can be found at
-@uref{http://www.lrde.epita.fr/~didier/comp/development/software.php/}.
+@uref{http://www.lrde.epita.fr/~didier/comp/development/software.php}.
 You will also find different inlined versions of this documentation at
 that place.
 
