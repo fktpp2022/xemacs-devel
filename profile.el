@@ -101,7 +101,7 @@ If SORT-BY-CALL-COUNT is non-nil (interactively, the prefix arg),
 		     (loop for x being the hash-key in (getf info 'timing)
 		       using (hash-value y)
 		       collect (cons x y))))
-	   (call-count (if-boundp 'call-count-profile-table
+	   (call-count (if (boundp 'call-count-profile-table)
 			   call-count-profile-table
 			 (getf info 'call-count)))
 	   maxfunlen)
@@ -154,7 +154,7 @@ WARNING: Error checking is turned on in this XEmacs.  This might make
 (defun combine-profiling-info (&rest info)
   "Add up the profiling results accumulated during many profiling sessions.
 See `profile'."
-  (if-boundp 'call-count-profile-table
+  (if (boundp 'call-count-profile-table)
       ;; #### old format
       (let ((hash (make-hash-table :test 'equal)))
 	(loop for i in info do

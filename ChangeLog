@@ -1,3 +1,8 @@
+2002-12-07  Ben Wing  <ben@xemacs.org>
+
+	* profile.el (profile-results): s/if-boundp/if (boundp)/
+	(combine-profiling-info): Ditto.
+
 2002-12-06  Rendhalver [Peter Brown]  <rendhalver@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.49 released.
