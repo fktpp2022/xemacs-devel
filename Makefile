@@ -25,7 +25,7 @@ MAINTAINER = XEmacs Development Team <xemacs-beta@xemacs.org>
 PACKAGE = xemacs-devel
 PKG_TYPE = single-file
 REQUIRES = xemacs-base ispell mail-lib gnus rmail tm apel sh-script \
-	net-utils eterm
+	net-utils eterm ecrypto
 CATEGORY = standard
 
 ELCS = bench.elc checkdoc.elc docref.elc eldoc.elc elp.elc eval-expr.elc \

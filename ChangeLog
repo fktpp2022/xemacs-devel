@@ -1,3 +1,7 @@
+2004-09-29  Steve Youngs  <steve@youngs.au.com>
+
+	* Makefile (REQUIRES): Add ecrypto.
+
 2004-09-06  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.65 released.
