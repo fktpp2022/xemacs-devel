@@ -1,6 +1,6 @@
 ;;; profile.el --- basic profiling commands for XEmacs
 
-;; Copyright (C) 1996, 2002, 2003 Ben Wing.
+;; Copyright (C) 1996, 2002, 2003, 2004 Ben Wing.
 ;; Copyright (C) 1997 Free Software Foundation.
 
 ;; Author: Ben Wing <ben@xemacs.org>
@@ -54,7 +54,8 @@
 ;;
 ;; -- High-level interactive commands for profiling key sequences, commands,
 ;;    and expressions (`profile-key-sequence', `profile-command',
-;;    `profile-expression').
+;;    `profile-expression'), or for interactively profiling any sequence of
+;;    commands (`toggle-profiling').
 ;;
 ;; -- Functions for profiling forms, optionally byte-compiled (`profile',
 ;;    `continue-profile', `compile-and-profile',
@@ -69,7 +70,10 @@
 ;;
 ;; For instance, to see where Gnus spends time when generating
 ;; Summary buffer, go to the group buffer and press
-;; `M-x profile-key-sequence RET SPC'.
+;; `M-x profile-key-sequence RET SPC'; or just do
+;; `M-x toggle-profiling', hit SPC, and do `M-x toggle-profiling' again.
+;; (This is especially convenient if you bind `toggle-profiling' to a
+;; keystroke.)
 
 
 ;;; Code:
@@ -304,6 +308,9 @@ If you are looking for high-level interactive commands for profiling key
 sequences, commands, and expressions, see `profile-key-sequence',
 `profile-command', and `profile-expression'.
 
+See also `toggle-profiling', which lets you easily profile any sequence
+of commands.
+
 If you need more control over what is profiled and what isn't, use the more
 basic functions `clear-profiling-info', `start-profiling',
 `stop-profiling', `profile-results', `get-profiling-info',
@@ -364,6 +371,20 @@ With prefix, combine results with results from a previous run."
       (setq keys (vector keys)))
   (if arg (continue-profile (mapc 'dispatch-event keys))
     (profile (mapc 'dispatch-event keys))))
+
+;;;###autoload
+(defun toggle-profiling ()
+  "Start profiling, or stop it and print results.
+This lets you figure out where time is being spent when executing Lisp code."
+  (interactive)  
+  (if (profiling-active-p) 
+      (progn  
+	(stop-profiling) 
+	(message "...Finished profiling")
+	(profile-results))
+    (message "Profiling...") 
+    (clear-profiling-info) 
+    (start-profiling)))
 
 ;;;###autoload
 (defmacro compile-and-profile (&rest forms)
