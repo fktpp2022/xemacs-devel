@@ -1,3 +1,7 @@
+2001-04-26  Steve Youngs  <youngs@xemacs.org>
+
+	* Makefile (REQUIRES): Add mail-lib.
+
 2001-04-25  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 2.1 is released.

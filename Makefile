@@ -19,12 +19,12 @@
 
 # This XEmacs package contains independent single file lisp packages
 
-VERSION = 1.31
+VERSION = 1.32
 AUTHOR_VERSION =
 MAINTAINER = XEmacs Development Team <xemacs-beta@xemacs.org>
 PACKAGE = xemacs-devel
 PKG_TYPE = single-file
-REQUIRES = xemacs-base ispell
+REQUIRES = xemacs-base ispell mail-lib
 CATEGORY = libs
 
 ELCS = bench.elc checkdoc.elc docref.elc eldoc.elc elp.elc eval-expr.elc \
