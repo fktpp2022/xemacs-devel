@@ -1,3 +1,7 @@
+2002-06-26  Didier Verna  <didier@xemacs.org>
+
+	* Patcher 3.2 is released.
+
 2002-06-09  Adrian Aichner  <adrian@xemacs.org>
 
 	* Makefile (distclean): Convert to double-colon according to

@@ -48,9 +48,8 @@
 @c ====================================================================
 @c Definitions
 @c ====================================================================
-@set VERSION 3.1
+@set VERSION 3.2
 @set COPYRIGHT_DATE 1999-2002
-
 
 
 @c ====================================================================
@@ -806,8 +805,12 @@ bound to @samp{C-c C-p d} in this buffer. You can both customize the
 diff command used to (re)generate the patch, and restrict the diff to a
 subset of the project's files.
 
+When possible, Patcher also tries to check that your project is
+up-to-date with respect to the archive, and will inform you otherwise.
+
 @menu
 * Diff Command::      Specifying the command to generate the patch
+* Line Filter::       Omitting lines from the diff output
 * Patch Restriction:: Specifying the files affected by the patch
 * Patcher Instances:: You can have several instances of Patcher
 * Diff Prologue::     A header is inserted above the patch
@@ -817,7 +820,7 @@ By the way, (re)generating the patch does not necessarily mean that it
 is directly inserted into the mail buffer. This also depends on the
 ChangeLogs behavior (@pxref{ChangeLogs Handling}).
 
-@node Diff Command, Patch Restriction, Patch Generation, Patch Generation
+@node Diff Command, Line Filter, Patch Generation, Patch Generation
 @comment  node-name,  next,  previous,  up
 @subsection Diff Command
 
@@ -831,7 +834,27 @@ calling @code{patcher-mail} or @code{patcher-generate-diff} with a
 prefix argument. Patcher will then prompt you for a new command and use
 it exclusively for this particular patch.
 
-@node Patch Restriction, Patcher Instances, Diff Command, Patch Generation
+@node Line Filter, Patch Restriction, Diff Command, Patch Generation
+@comment  node-name,  next,  previous,  up
+@subsection Line Filter
+When generating a global diff, that is, withtout specifying the files
+affected by the patch explicitely (@pxref{Patch Restriction}), you might
+want to avoid certain uninformative lines to appear in the output. A
+typical example is files present in your local copy that are unkown to
+the CVS server. Such files are indicated by a question mark in diff
+outputs.
+
+@vindex patcher-default-diff-line-filter
+@vindex :diff-line-filter
+Patcher has a project option named @code{:diff-line-filter} that lets
+you specify lines to omit from the diff outputs. This must be a regular
+expression matching a whole line. Caution however: do not put beginning
+or end of lines markers in your regexp. Patcher will do it for you.
+
+By default, the value is @code{"\\? .*"}, which excludes files unknown
+to the CVS server.
+
+@node Patch Restriction, Patcher Instances, Line Filter, Patch Generation
 @comment  node-name,  next,  previous,  up
 @subsection Patch Restriction
 
@@ -1351,11 +1374,75 @@ has been committed.".
 
 Sending the message will most probably be done by typing @samp{C-c C-c}
 in the mail buffer. This is also the case when you're using the fake
-mail method, by the way. As well as sending the message, Patcher also
-performs some cleanup at that point.
+mail method, by the way.
 
-The cleaning up is controlled by the following project options. Each are
-boolean options which default to @code{t}.
+@menu
+* Before Sending:: Patcher does some checkings
+* After Sending::  patcher does some cleanup
+@end menu
+
+@node Before Sending, After Sending, Mail Sending, Mail Sending
+@comment  node-name,  next,  previous,  up
+@subsection Before Sending
+
+There are circumstances in which Patcher will perform some checkings on
+your message when you send it, just before it is actually sent:
+
+@itemize @bullet
+@item ChangeLogs insertion
+
+@vindex patcher-mail-check-change-logs-insertion
+In case of manual ChangeLog insertion (@pxref{ChangeLogs Appearance}),
+Patcher can check that you have indeed inserted the ChangeLog entries
+before sending the message. This behavior is controlled by the
+@code{patcher-mail-check-change-logs-insertion} user option. A value of
+@code{nil} means never check (the message will be sent as-is). A value
+of t means check, and aborts the sending if the ChangeLog entries are
+missing. A value of @code{ask} (the default) means ask the user what to
+do.
+
+@item Commit Operation
+
+@vindex patcher-default-commit-privilege
+@vindex :commit-privilege
+Patcher has a @code{:commit-privilege} project option; a boolean
+specifying whether you're likely to commit your changes by yourself.
+
+@vindex patcher-mail-check-commit-action
+In case of commit privilege, Patcher can check that you have indeed
+commited your changes before sending the message. This behavior is
+controlled by the @code{patcher-mail-check-commit-action} user option. A
+value of @code{nil} means never check (the message will be sent as-is).
+A value of t means check, and aborts the sending if the checkin has not
+been done. A value of @code{ask} (the default) means ask the user what
+to do.
+@end itemize
+
+
+Two notes on these checkings:
+
+@itemize @bullet
+@item
+For uninteresting technical reasons, Patcher does not currently (and
+will probably never) offer you an automatic ChangeLogs insertion or
+commit operation, but just aborts the sending process in some
+circumstances. That's not a big deal though.
+
+@item
+For other uninteresting technical reasons, these checkings require a
+native knowledge of your mail user agent. Patcher does not currently
+support all mail user agents on earth (I'll add them on demand however).
+If that's the case, you will be warned and invited to send me a message.
+@end itemize
+
+@node After Sending, , Before Sending, Mail Sending
+@comment  node-name,  next,  previous,  up
+@subsection After Sending
+
+After sending the message, Patcher also performs some cleanup
+operations, that you can customize. The cleaning up is controlled by the
+following project options. Each one is a boolean option which defaults
+to @code{t}.
 
 @table @code
 @item :kill-source-files-after-sending
@@ -1722,6 +1809,17 @@ affected by the patch. These files can be specified by using
 the patch, or by using a permanent subproject. Otherwise, the @code{%f}
 will simply be removed.
 
+@item :diff-line-filter
+@vindex :diff-line-filter
+@vindex patcher-default-diff-line-filter
+Default line filter to pass Patcher diff's through.
+
+When inserting a diff in Patcher mails, lines matching this regexp will
+be excluded. Note: the regexp must match the whole line. Don't add
+beginning and end of line markers to it, Patcher will do this for you.
+
+By default, local files unknown to CVS are filtered out.
+
 @item :change-logs-diff-command
 @vindex :change-logs-diff-command
 @vindex patcher-default-change-logs-diff-command
@@ -1735,6 +1833,11 @@ filenames.
 
 Note: it is highly recommended to remove the context from ChangeLog diffs
 because they often fail to apply correctly.
+
+@item :commit-privilege
+@vindex :commit-privilege
+@vindex patcher-default-commit-privilege
+Boolean indicating whether you're likely to commit you changes by yourself.
 
 @item :commit-command
 @vindex :commit-command
@@ -2008,6 +2111,26 @@ Bound to @samp{C-c C-p i}.
 (Re)Insert ChangeLog entries in the current Patcher mail buffer.
 @end deffn
 
+@defopt patcher-mail-check-change-logs-insertion
+Custom group: @code{patcher-mail}
+
+ChangeLogs insertion checking prior to sending a Patcher mail.
+
+This option affects the behavior of Patcher when ChangeLogs are supposed
+to appear by manual insertion into the mail buffer:
+@itemize @bullet
+@item
+if @code{nil}, Patcher never checks that you have inserted them, and
+lets you send the message as-is,
+@item
+if @code{t}, Patcher blindly aborts the sending process if you have
+forgotten to insert the ChangeLog entries in the message buffer,
+@item
+if @code{ask} (the default), Patcher asks you whether you want to
+proceed with sending or not.
+@end itemize
+@end defopt
+
 @deffn {Interactive Command} patcher-commit-change ([@var{arg}])
 @kindex C-c C-p c
 Bound to @samp{C-c C-p c}.
@@ -2020,6 +2143,28 @@ commit command to use. Note that this is not meant to modify the source
 and ChangeLog files affected by the commit: they are computed
 automatically.
 @end deffn
+
+@defopt patcher-mail-check-commit-action
+Custom group: @code{patcher-mail}
+
+Commit action checking prior to sending a Patcher mail.
+
+@vindex patcher-default-commit-privilege
+@vindex :commit-privilege
+This option affects the behavior of Patcher when you have set the
+@code{:commit-privilege} project option:
+@itemize @bullet
+@item
+if @code{nil}, Patcher never checks that you have commited your changes,
+and lets you send the message without having done so,
+@item
+if @code{t}, Patcher blindly aborts the sending process if you have
+forgotten to commit your changes,
+@item
+if @code{ask} (the default), Patcher asks you whether you want to
+proceed with sending or not.
+@end itemize
+@end defopt
 
 @deffn {Interactive Command} patcher-version ()
 @kindex C-c C-p v
