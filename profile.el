@@ -221,7 +221,9 @@ If SORT-BY is `call-count' (interactively, the prefix arg), display items
 			     (concat str "\n" (make-string maxfunlen ? ))))
 			 (cdr entry)
 			 (or (gethash (car entry) total-timing) 0)
-			 (* 100 (/ (cdr entry) timing-sum))
+			 (if (zerop timing-sum)
+			     0
+			   (* 100 (/ (cdr entry) timing-sum)))
 			 (let ((count (gethash (car entry) call-count)))
 			   (if count (format "%5d" count) "     "))
 			 (let ((gcval (or (gethash (car entry) gc-usage) 0))
