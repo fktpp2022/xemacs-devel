@@ -1,3 +1,9 @@
+2001-09-08  Adrian Aichner  <adrian@xemacs.org>
+
+	* bench.el (bench-large-lisp-file): Use expand-file-name instead
+	of concat to build path.
+	* bench.el (bench-small-lisp-file): Ditto.
+
 2001-09-04  Jeff Mincy  <jeff@delphioutpost.com>  
 
 	* hide-copyleft.el (hide-copyleft-region): Make it interactive.
