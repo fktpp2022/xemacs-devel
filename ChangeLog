@@ -1,3 +1,12 @@
+1998-03-26  Jens-Ulrik Petersen  <petersen@kurims.kyoto-u.ac.jp>
+
+	* find-func.el (find-function-read): Call `variable-at-point' for
+	variable and `function-at-point' for function, not the other way
+	round!
+	() Comment out keybindings with their autoload cookies to be
+	custom-friendlier.
+	() Version 0.20 released.
+
 1998-03-09  SL Baur  <steve@altair.xemacs.org>
 
 	* hide-copyleft.el: restored.

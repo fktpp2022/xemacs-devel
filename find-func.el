@@ -7,7 +7,7 @@
 ;; Keywords: emacs-lisp, functions
 ;; Created: 97/07/25
 ;; URL: <http://www.kurims.kyoto-u.ac.jp/~petersen/emacs-lisp/>
-;; Version: 0.19
+;; Version: 0.20
 
 ;; $Id$
 
@@ -209,8 +209,8 @@ defaulting to the value of the function `function-at-point', otherwise
 a variable is asked for, with the default coming from
 `variable-at-point'."
   (let ((symb (funcall (if variable-p
-			   'function-at-point
-			 'variable-at-point)))
+			   'variable-at-point
+			 'function-at-point)))
 	(enable-recursive-minibuffers t)
 	val)
     (setq val (completing-read
@@ -374,18 +374,12 @@ Point is saved if FUNCTION is in the current buffer."
       (find-variable-other-window symb))))
 
 ;; (define-key ctl-x-map "F" 'find-function) ; conflicts with `facemenu-keymap'
-;;;###autoload
-(define-key ctl-x-4-map "F" 'find-function-other-window)
-;;;###autoload
-(define-key ctl-x-5-map "F" 'find-function-other-frame)
-;;;###autoload
-(define-key ctl-x-map "K" 'find-function-on-key)
-;;;###autoload
-(define-key ctl-x-map "V" 'find-variable)
-;;;###autoload
-(define-key ctl-x-4-map "V" 'find-variable-other-window)
-;;;###autoload
-(define-key ctl-x-5-map "V" 'find-variable-other-frame)
+;;;###autoload(define-key ctl-x-4-map "F" 'find-function-other-window)
+;;;###autoload(define-key ctl-x-5-map "F" 'find-function-other-frame)
+;;;###autoload(define-key ctl-x-map "K" 'find-function-on-key)
+;;;###autoload(define-key ctl-x-map "V" 'find-variable)
+;;;###autoload(define-key ctl-x-4-map "V" 'find-variable-other-window)
+;;;###autoload(define-key ctl-x-5-map "V" 'find-variable-other-frame)
 
 (provide 'find-func)
 ;;; find-func.el ends here
