@@ -1,3 +1,18 @@
+2003-03-07  David A. Panariti  <davep@meduseld.net>
+
+	* eldoc.el (eldoc-get-doc): Factored document string extraction
+	code out of `eldoc-print-current-symbol-info'.
+
+	(eldoc-print-current-symbol-info): Calls `eldoc-get-doc' to get
+	doc to print.
+
+	(eldoc-doc): New function.  Gets doc for current symbol and
+	displays it in the echo area.
+
+	(eldoc-insert-elisp-func-template): New function.  Converts doc
+	from `eldoc-get-doc' into a function template and inserts it at
+	point.
+
 2003-08-19  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.58 released.
