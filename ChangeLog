@@ -1,3 +1,18 @@
+1998-08-19  Karl M. Hegbloom  <karlheg@bittersweet.inetarena.com>
+
+	* ielm.el (ielm-eval-input): Change `:', `::', `:::' to `!'...,
+	since the `:' is special syntax now for keyword variables.
+ 	(several other occurances also changed.) I chose !, because shells
+	use that character for history expansion.
+	(ielm-eval-input): Check that `ielm-string' is not null.
+ 	Integrated reversed patch from Gregory Neil Shapiro
+	<gshapiro@sendmail.org>.
+
+1998-08-15  SL Baur  <steve@altair.xemacs.org>
+
+	* eval-expr.el (eval-expr-display-message): screen-width ->
+	frame-width.
+
 1998-07-14  Jens-Ulrik Petersen  <petersen@kurims.kyoto-u.ac.jp>
 
 	* find-func.el: Version 0.22 released.
