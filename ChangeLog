@@ -1,3 +1,7 @@
+2003-05-14  Steve Youngs  <youngs@xemacs.org>
+
+	* Makefile (REQUIRES): Add sh-script, net-utils.
+
 2003-04-26  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.53 released.
