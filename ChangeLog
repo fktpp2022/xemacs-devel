@@ -1,3 +1,21 @@
+2004-06-28  Jerry James  <james@xemacs.org>
+
+	* find-func.el: Synch with Emacs 21.3.
+	* find-func.el (find-function-space-re): New regular expression.
+	* find-func.el (find-function-regexp): Add several define-* forms.
+	* find-func.el (find-variable-regexp): Do not match defgroup.
+	* find-func.el (find-function-recenter-line): Add :type.
+	* find-func.el (find-function-search-for-symbol): Synch.
+	* find-func.el (find-function-noselect): Add autoload.
+	* find-func.el (find-function-read): Protect against 0 return
+	value of function-at-point.
+	* find-func.el (find-function-do-it): Remove unused orig-buf.
+	Quote run-hooks argument.
+	* find-func.el (find-variable-noselect): Autoload.  Add optional
+	FILE parameter.
+	* find-func.el (find-variable-at-point): Protect against 0 return
+	value of variable-at-point.
+
 2004-05-14  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.63 released.
