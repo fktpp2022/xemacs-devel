@@ -105,7 +105,12 @@ If STREAM is omitted, either a *Profiling Results* buffer or standard
       (princ "---------------------------------\n")
       (princ (format "%-*s    %-5d    %-6.2f\n" maxfunlen "Total" sum 100.0))
       (princ (format "\n\nOne tick = %g ms\n"
-		     (/ default-profiling-interval 1000.0)))))
+		     (/ default-profiling-interval 1000.0)))
+      (and (boundp 'internal-error-checking)
+	   internal-error-checking
+	   (princ "
+WARNING: Error checking is turned on in this XEmacs.  This might make
+         the measurements very unreliable.\n"))))
   (when (and (not stream)
 	     (interactive-p))
     (goto-char (point-min))))

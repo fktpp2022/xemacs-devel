@@ -1,3 +1,12 @@
+1998-04-20  Karl M. Hegbloom  <karlheg@bittersweet.inetarena.com>
+
+	* hide-copyleft.el (more-copylefts-to-hide): Added defcustom.
+
+1998-04-18  Hrvoje Niksic  <hniksic@srce.hr>
+
+	* profile.el (profile-results): When `internal-error-checking' is
+	non-nil, warn that the results are likely bogus.
+
 1998-03-26  Jens-Ulrik Petersen  <petersen@kurims.kyoto-u.ac.jp>
 
 	* find-func.el (find-function-read): Call `variable-at-point' for

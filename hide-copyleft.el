@@ -83,6 +83,20 @@
   "An alist of pairs of regexps which delimit copyright notices to hide.
 The first one found is hidden, so order is significant.")
 
+(defgroup hide-copyleft nil
+  "Hide copyright prologs."
+  :group 'matching)
+
+(defcustom more-copylefts-to-hide nil
+  "Additional copylefts to hide.  See: `copylefts-to-hide'."
+  :group 'hide-copyleft
+  :set #'(lambda (var val)
+	   (prog1
+	       (setq-default var val)
+	     (setq copylefts-to-hide (append copylefts-to-hide
+					     val))))
+  :type '(repeat (cons (regexp :tag "Top line")
+		       (regexp :tag "Bottom line"))))
 
 ;;;###autoload
 (defun hide-copyleft-region (&optional arg)
