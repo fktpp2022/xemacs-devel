@@ -155,7 +155,7 @@
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
 (defconst patcher-prcs-major-version "version-3-3")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
-(defconst patcher-prcs-minor-version "1")
+(defconst patcher-prcs-minor-version "2")
 (defconst patcher-version
   (let ((level patcher-prcs-minor-version)
 	major minor status)
@@ -1199,8 +1199,9 @@ When called interactively, use a prefix to override the commit command."
     (let* ((command
 	    (patcher-command
 	     (replace-in-string
-	      (replace-in-string patcher-logmsg-commit-command
-				 "%S" (buffer-substring) t)
+	      (let (case-fold-search)
+		(replace-in-string patcher-logmsg-commit-command
+				   "%S" (buffer-substring) t))
 	      "%s" patcher-logmsg-file-name t)
 	     (if sources
 		 (concat (patcher-files-string change-logs)
