@@ -5,7 +5,7 @@
 ;; Author:        Didier Verna <didier@xemacs.org>
 ;; Maintainer:    Didier Verna <didier@xemacs.org>
 ;; Created:       Tue Sep 28 18:12:43 1999
-;; Last Revision: Wed Apr 11 18:20:11 2001
+;; Last Revision: Wed Apr 25 14:57:40 2001
 ;; Keywords:      maint
 
 ;; This file is part of Patcher.
@@ -143,8 +143,8 @@ how it's done for the built-in methods."
 
 (defcustom patcher-default-diff-command "cvs -q diff -u %f"
   "*Default method used by Patcher to generate a patch \(a string).
-A %f occuring in this string will be replaced by the files affected by the
-patch.  These files can be specified by using `patcher-mail-subproject'
+A %f occurring in this string will be replaced by the files affected by
+the patch.  These files can be specified by using `patcher-mail-subproject'
 instead of `patcher-mail' to prepare the patch.  Otherwise, the %f will
 simply be removed."
   :group 'patcher-default
@@ -154,7 +154,7 @@ simply be removed."
   "*Default method used by Patcher to commit a patch \(a string).
 This command must contain a %s which will be replaced with the name of a
 file containing the commit message log.
-A %f occuring in the command will be replaced with the files affected by
+A %f occurring in the command will be replaced with the files affected by
 the patch.  These files can be specified by using `patcher-mail-subproject'
 instead of `patcher-mail' to prepare the patch.  Otherwise, the %f will
 simply be removed."
@@ -166,9 +166,9 @@ simply be removed."
   :group 'patcher-default
   :type 'boolean)
 
-(defcustom patcher-default-commited-notice
+(defcustom patcher-default-committed-notice
   "NOTE: This patch has been committed."
-  "*Notice added to a Patcher mail when the patch is commited before sending."
+  "*Notice added to a Patcher mail when the patch is committed before sending."
   :group 'patcher-default
   :type 'string)
 
@@ -199,12 +199,24 @@ If nil, Patcher will directly use the initialization value \(see
 
 (defcustom patcher-default-kill-source-files-after-sending t
   "*Whether to kill source files after sending the mail.
+This is effective only when sources files have not been killed already (see
+the variable `patcher-default-kill-source-files-after-diffing').
+
 That feature is not implemented yet."
   :group 'patcher-default
   :type 'boolean)
 
 (defcustom patcher-default-kill-change-logs-after-sending t
   "*Whether to kill the ChangeLog files after sending the mail."
+  :group 'patcher-default
+  :type 'boolean)
+
+(defcustom patcher-default-kill-source-files-after-diffing t
+  "*Whether to kill source files after building the ChangeLog skeletons.
+These files are loaded temporarily by `patch-to-change-log'.  If this
+variable is non nil, `patch-to-change-log' will be instructed to remove
+them when they are not needed anymore.
+See also the variable `patcher-default-kill-source-files-after-sending'."
   :group 'patcher-default
   :type 'boolean)
 
@@ -242,7 +254,7 @@ at different places:
 - first, it looks for the keyword in the project options.
 - if that fails, it tries to find it in the project options of the projects
   appearing in the `:inheritance' option of the current project.
-- if that fails, it falls back to the corrresponding `patcher-default-*'
+- if that fails, it falls back to the corresponding `patcher-default-*'
 variable.
 
 As an exception, the `:inheritance' keyword does not have a corresponding
@@ -274,9 +286,9 @@ As an exception, the `:inheritance' keyword does not have a corresponding
 				       :format "%{%t%}: %v"
 				       (const :tag "" :value :confirm-commits)
 				       (boolean :tag "Value"))
-				 (list :inline t :tag "Commited-notice"
+				 (list :inline t :tag "Committed-notice"
 				       :format "%{%t%}: %v"
-				       (const :tag "" :value :commited-notice)
+				       (const :tag "" :value :committed-notice)
 				       (string :tag "Value"))
 				 (list :inline t :tag "Init log message"
 				       :format "%{%t%}: %v"
@@ -304,6 +316,13 @@ As an exception, the `:inheritance' keyword does not have a corresponding
 				       (const :tag ""
 					      :value
 					      :kill-change-logs-after-sending)
+				       (boolean :tag "Value"))
+				 (list :inline t
+				       :tag "Kill source files after diffing"
+				       :format "%{%t%}: %v"
+				       (const :tag ""
+					      :value
+					      :kill-source-files-after-diffing)
 				       (boolean :tag "Value"))
 				 (list :inline t :tag "To Address"
 				       :format "%{%t%}: %v"
@@ -357,9 +376,9 @@ As an exception, the `:inheritance' keyword does not have a corresponding
 ;; Version management =======================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "branch-2-1")
+(defconst patcher-prcs-major-version "version-2-2")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
-(defconst patcher-prcs-minor-version "5")
+(defconst patcher-prcs-minor-version "1")
 (defconst patcher-version
   (let ((level patcher-prcs-minor-version)
 	major minor status)
@@ -463,67 +482,38 @@ As an exception, the `:inheritance' keyword does not have a corresponding
 					      mail-buffer)))
     (dolist (change-log change-logs)
       (map-extents
-       '(lambda (extent unused)
-	  ;; Force forward slashes (for native Windows). -- APA
-	  (let ((directory-sep-char ?/))
-	    (message "%s %s" (extent-start-position extent)
-		     (extent-end-position extent))
-	    (sit-for 1)
-	    (insert (format "%s addition:\n\n"
-			    (file-relative-name (buffer-file-name change-log)
-						directory)))
-	    (insert (extent-string extent))
-	    ;; Be sure to map all extents.
-	    nil))
+       #'(lambda (extent unused)
+	   ;; Force forward slashes (for native Windows). -- APA
+	   (let ((directory-sep-char ?/))
+	     (message "%s %s" (extent-start-position extent)
+		      (extent-end-position extent))
+	     (sit-for 1)
+	     (insert (format "%s addition:\n\n"
+			     (file-relative-name (buffer-file-name change-log)
+						 directory)))
+	     (insert (extent-string extent))
+	     ;; Be sure to map all extents.
+	     nil))
        change-log nil nil nil nil 'patcher))
     ))
 
-;; #### This shouldn't be a function.  It is called at only one place.
-(defun patcher-construct-command (mail-buffer &optional override)
-  ;; Construct and return a full Patcher commit command.
-  ;; The command is the one corresponding to the patch being edited in
-  ;; MAIL_BUFFER.  OVERRIDE means allow the user to override the inital
-  ;; command.
-  (let* ((project (symbol-value-in-buffer 'patcher-project mail-buffer))
-	 (directory (patcher-project-directory project))
-	 (command (patcher-project-option project :commit-command))
-	 (change-logs
-	  (symbol-value-in-buffer 'patcher-change-logs mail-buffer))
-	 (files
-	  (replace-in-string
-	   (let ((f (symbol-value-in-buffer 'patcher-files mail-buffer)))
-	     (if (not f)
-		 ""
-	       (mapconcat
-		#'identity
-		(cons f (mapcar
-			 #'(lambda (buf)
-			     (patcher-file-relative-name (buffer-file-name buf)
-							 directory))
-			 change-logs)) " ")))
-	   "\\\\" "/"))
-	 (logmsg-file-name
-	  (symbol-value-in-buffer 'patcher-logmsg-file-name mail-buffer))
-	 )
-    (when override
-      (setq command (read-shell-command "Commit command: " command)))
-    (setq command (replace-in-string command "%s" logmsg-file-name t))
-    (cond ((string-match "%f" command)
-	   (replace-in-string command "%f" files))
-	  ((> (length files) 0)
-	   (concat command " " files))
-	  (t
-	   command))
-  ))
+(defun patcher-construct-command (command files)
+  ;; replace the %f with the specified files (if any), or append.
+  (or files (setq files ""))
+  (setq files (replace-in-string files "\\\\" "/"))
+  (cond ((string-match "%f" command)
+	 (replace-in-string command "%f" files))
+	((> (length files) 0)
+	 (concat command " " files))
+	(t command)))
 
 (defun patcher-after-send (unused)
   ;; Do some cleanup after sending the mail.
   (when (patcher-project-option patcher-project
 				:kill-change-logs-after-sending)
-    ;; Why not letting kill-buffer ask the question ?
     (patcher-offer-save-buffers patcher-change-logs)
     (mapcar #'kill-buffer patcher-change-logs))
-  ;;#### Implement kill-source-files-after-sending here.
+  ;; #### Implement kill-source-files-after-sending here.
   (when patcher-pre-commit-window-config
     (set-window-configuration patcher-pre-commit-window-config))
   (when patcher-commit-output-buffer
@@ -562,7 +552,27 @@ command for this project."
 				  patcher-logmsg-mail-buffer))
 	 (output-buffer (get-buffer-create "*Patcher-Commit-Output*")))
     (patcher-offer-save-buffers change-logs)
-    (setq command (patcher-construct-command patcher-logmsg-mail-buffer arg))
+    (let* ((directory (patcher-project-directory project))
+	   (files
+	    (let ((f (symbol-value-in-buffer
+		      'patcher-files
+		      patcher-logmsg-mail-buffer)))
+	      (if (not f)
+		  ""
+		(mapconcat
+		 #'identity
+		 (cons f (mapcar
+			  #'(lambda (buf)
+			      (patcher-file-relative-name
+			       (buffer-file-name buf)
+			       directory))
+			  change-logs)) " ")))))
+      (when arg
+	(setq command (read-shell-command "Commit command: " command)))
+      (setq command (patcher-construct-command
+		     (replace-in-string command "%s"
+					logmsg-file-name t)
+		     files)))
     (when (or (not confirm-commits)
 	      (save-window-excursion
 		(let ((runbuf (get-buffer-create "*Patcher-Commit-Command*")))
@@ -584,7 +594,7 @@ command for this project."
 	  (when (search-forward mail-header-separator nil t)
 	    (forward-line 1)
 	    (insert (concat (patcher-project-option patcher-project
-						    :commited-notice)
+						    :committed-notice)
 			    "\n")))))
       (kill-buffer (current-buffer))
       (set-window-configuration pre-commit-window-config)
@@ -810,8 +820,7 @@ really send a mail, but just clean things up."
       (setq patcher-patch-marker (point-marker))
       (when override
 	(setq command (read-shell-command "Diff command: " command)))
-      (when files
-	(setq command (replace-in-string command "%f" files)))
+      (setq command (patcher-construct-command command files))
       (message "Generating the diff ...")
       (insert (format "%s Patch (%s):\n\n"
 		      (patcher-project-name project) command))
@@ -822,7 +831,10 @@ really send a mail, but just clean things up."
       (narrow-to-region (point) (mark t))
       (setq patcher-change-logs
 	    (patch-to-change-log directory
-				 :keep-source-files t
+				 :keep-source-files
+				 (not (patcher-project-option
+				       project
+				       :kill-source-files-after-diffing))
 				 :extent-property 'patcher
 				 :extent-property-value (current-buffer)))
       (widen)
