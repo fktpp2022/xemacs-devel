@@ -1,3 +1,10 @@
+2000-01-13  Andreas Jaeger  <aj@suse.de>
+
+	* regexp-opt.el: Moved to package xemacs-base since other packages
+	depend on it.
+
+	* Makefile (ELCS): Removed regexp-opt.elc.
+
 1998-09-28  Christoph Wedler  <wedler@fmi.uni-passau.de>
 
 	* trace.el (trace-function-read): New function.
