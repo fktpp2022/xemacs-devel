@@ -44,8 +44,6 @@ all:: $(ELCS) auto-autoloads.elc custom-load.elc $(TEXI_FILES:%.texi=%.info)
 html:
 	$(MAKE) $(MFLAGS) -C texi html
 
-srckit: srckit-std
-
 binkit: binkit-common
 
 clean::
