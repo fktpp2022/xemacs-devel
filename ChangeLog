@@ -1,3 +1,9 @@
+2003-03-02  Norbert Koch  <nk@viteno.net>
+
+	* Makefile (VERSION): XEmacs package 1.52 released.
+
+	* Makefile (VERSION): XEmacs package 1.51 released.
+
 2003-02-13  Ben Wing  <ben@xemacs.org>
 
 	* profile.el:
