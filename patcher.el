@@ -43,10 +43,6 @@
 
 ;; Suggestions for further improvements:
 
-;; #### Before sending the message, check that ChangeLog are inserted, and
-;; possibly that the patch has been commited (that requires more configuration
-;; options)
-
 ;; #### Before sending the message, we could check that the contents is ok
 ;; (like, there's no more diff errors and stuff).
 
@@ -57,18 +53,18 @@
 
 ;; #### For the 'gnus mail method, add the possibility to temporarily use a
 ;; different one if the user don't want to start Gnus.
-;;
+
 ;; #### Consider doing a better job of handling overlapping patcher
 ;; instances.  e.g. use a different extent property for each instance,
 ;; and keep a usage count for the ChangeLog files so that they're only
 ;; killed when no instance uses them any more.
-;;
+
 ;; #### Also add an option to kill, not just bury, the mail message when
 ;; it's sent.
-;;
+
 ;; #### When the message is sent, the cvs commit results window should be
 ;; removed and the corresponding buffer buried.
-;;
+
 ;; #### Have a control window to clarify the progress of everything.
 ;; Make it perhaps a small buffer, above the mail message/ChangeLog
 ;; buffer.  It shows what steps have been completed, what haven't, and
@@ -102,6 +98,8 @@
 ;; Adrian Aichner      <adrian@xemacs.org>,
 ;; Steve Youngs        <youngs@xemacs.org>,
 ;; Stephen J. Turnbull <stephen@xemacs.org>
+;; Norbert Koch        <nk@viteno.net>
+;; Malcolm Purvis      <malcolmpurvis@optushome.com.au>
 
 
 ;;; Code:
@@ -151,7 +149,7 @@
 ;; ===========================================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-3-1")
+(defconst patcher-prcs-major-version "version-3-2")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
 (defconst patcher-prcs-minor-version "1")
 (defconst patcher-version
@@ -509,6 +507,18 @@ simply be removed."
   :group 'patcher-default
   :type 'string)
 
+(defcustom patcher-default-diff-line-filter "\\? .*"
+  "*Default line filter to pass Patcher diff's through.
+When inserting a diff in Patcher mails, lines matching this regexp will
+be excluded.
+
+Note: the regexp must match the whole line. Don't add beginning and end
+of line markers to it, Patcher will do this for you.
+
+By default, local files unknown to CVS are filtered out."
+  :group 'patcher-default
+  :type 'regexp)
+
 (defcustom patcher-default-change-logs-diff-command "cvs -q diff -U 0 %f"
   "*Command to use to generate ChangeLog diffs.
 This value is used when the ChangeLog appearance is either 'packed or
@@ -522,6 +532,13 @@ because they often fail to apply correctly."
   :group 'patcher-default
   :type '(choice (const  :tag "Project diff command" diff)
 		 (string :tag "Other diff command" "cvs -q diff -U 0 %f")))
+
+(defcustom patcher-default-commit-privilege nil
+  "*Default value for Patcher commit privilege status.
+If you have the privilege to commit patches yourself, you should set
+this option to t."
+  :group 'patcher-default
+  :type 'boolean)
 
 (defcustom patcher-default-commit-command "cvs commit -F %s %f"
   "*Default method used by Patcher to commit a patch.
@@ -697,11 +714,19 @@ defined, it is prompted for."
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :diff-command)
 	  string)
+    (list :inline t :tag "Diff line filter"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :diff-line-filter)
+	  regexp)
     (list :inline t :tag "ChangeLogs diff command"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :change-logs-diff-command)
 	  (choice (const :tag "Project diff command" diff)
 		  (string :tag "Other diff command" "cvs -q diff -U 0 %f")))
+    (list :inline t :tag "Commit privilege"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :commit-privilege)
+	  boolean)
     (list :inline t :tag "Commit command"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :commit-command)
@@ -1120,6 +1145,14 @@ option."
     (widen)
     ))
 
+
+;; #### This should be defined in the Mail Buffer section, but defining it
+;; here avoids a compiler warning.
+(make-variable-buffer-local
+ (defvar patcher-change-committed nil
+   ;; Boolean indicating whether the change has been committed already.
+   ))
+
 (defun patcher-logmsg-commit (&optional arg)
   "Commit the change described in the current Patcher LogMsg buffer.
 When called interactively, use a prefix to override the commit command."
@@ -1182,6 +1215,7 @@ Error during commit.  Please fix the problem and type \
 	;; against errors, because when the `fake mail' method is used,
 	;; neither the Subject line nore the mail-header-separator one exist.
 	(with-current-buffer patcher-mail-buffer
+	  (setq patcher-change-committed t)
 	  (save-excursion
 	    ;; Possibly change the subject:
 	    (goto-char (point-min))
@@ -1493,6 +1527,26 @@ doing.
 	 )
 	))
 
+(defun patcher-insert-diff (buffer)
+  ;; Insert the diff created in auxiliary BUFFER, and create the patcher-diff
+  ;; extent. This function also filters out lines specified by the
+  ;; diff-line-filter project option.
+  (save-excursion
+    (goto-char patcher-diff-marker)
+    (let ((font-lock-always-fontify-immediately t)
+	  (pos (with-current-buffer buffer (goto-char (point-min))))
+	  (diff-line-filter
+	   (patcher-project-option patcher-project :diff-line-filter)))
+      (when diff-line-filter
+	(setq diff-line-filter (concat "^" diff-line-filter "\n"))
+	(while (re-search-forward diff-line-filter nil t nil buffer)
+	  (insert (buffer-substring pos (match-beginning 0) buffer))
+	  (setq pos (point buffer))))
+      (insert (buffer-substring pos nil buffer)))
+    (set-extent-properties (make-extent patcher-diff-marker (point))
+      '(start-open t patcher-diff t))
+    ))
+
 (defun patcher-diff-all ()
   ;; Create a global diff with both ChangeLogs and given files, insert it in
   ;; the current Patcher mail buffer at the patcher-diff-marker position if it
@@ -1514,12 +1568,7 @@ doing.
       (patcher-error "\
 Error during diff. Please fix the problem and type \
 \\[patcher-generate-diff] to try again."))
-    (save-excursion
-      (goto-char patcher-diff-marker)
-      (let ((font-lock-always-fontify-immediately t))
-	(insert (buffer-substring nil nil buffer)))
-      (set-extent-properties (make-extent patcher-diff-marker (point))
-	'(start-open t patcher-diff t)))
+    (patcher-insert-diff buffer)
     ))
 
 (defun patcher-insert-change-logs-verbatim ()
@@ -1681,18 +1730,6 @@ Please type \\[patcher-insert-change-logs] to try again."))
 	))
     ))
 
-(defun patcher-insert-diff (buffer)
-  ;; Insert the diff created in auxiliary BUFFER, and create the patcher-diff
-  ;; extent. KIND specifies whether the diff is meant to contain sources or
-  ;; ChangeLogs only, or both.
-  (save-excursion
-    (goto-char patcher-diff-marker)
-    (let ((font-lock-always-fontify-immediately t))
-      (insert (buffer-substring nil nil buffer)))
-    (set-extent-properties (make-extent patcher-diff-marker (point))
-      '(start-open t patcher-diff t))
-    ))
-
 (defun patcher-diff-base (buffer)
   ;; Create the initial diff and deduce the ChangeLog files (these files can't
   ;; be deduced from the variable `patcher-sources', even when set, because it
@@ -1717,6 +1754,19 @@ Please fix the problem and type \\[patcher-generate-diff] to try again."))
 			   (find-change-log))))
 	(or (member change-log patcher-change-logs)
 	    (push change-log patcher-change-logs))))))
+
+(defun patcher-change-logs-diff-error ()
+  (patcher-error "\
+Patcher has detected a ChangeLog diff. This can mean two things:
+
+- your project might be out of date (someone else has modified the ChangeLog
+  file in the meantime. You should then update your project before running
+  Patcher.
+
+- you have spurious ChangeLog entries. This happens for instance when you have
+  filled the ChangeLogs files manually, but Patcher is supposed to do so (the
+  :change-log-updating project option is 'automatic). You should then clean up
+  your ChangeLog file before running Patcher."))
 
 (defun patcher-generate-diff-1 ()
   ;; (Re)Create a diff in the current Patcher mail buffer.
@@ -1771,9 +1821,7 @@ Regenerate ChangeLog skeletons ? ")))
 				     (patcher-change-logs buffer))
 			      (and (not patcher-sources)
 				   (patcher-change-logs buffer)))
-			(patcher-error "\
-It seems that your project is out of date.  \
-Please update it before running Patcher."))
+			(patcher-change-logs-diff-error))
 		      ;; ChangeLogs appear outside the patch, so we can insert
 		      ;; the diff right now, and then generate the skeletons.
 		      (patcher-insert-diff buffer)
@@ -1819,9 +1867,7 @@ Regenerate ChangeLog skeletons ? ")))
 			    (patcher-diff-base buffer)
 			    (when (and (not patcher-sources)
 				       (patcher-change-logs buffer))
-			      (patcher-error "\
-It seems that your project is out of date.  \
-Please update it before running Patcher."))
+			      (patcher-change-logs-diff-error))
 			    ;; ChangeLogs must appear in the patch, so there's
 			    ;; no point in inserting the diff right now. It
 			    ;; needs to be redone afterwards.
@@ -1869,9 +1915,7 @@ Regenerate ChangeLog skeletons ? ")))
 			    (patcher-diff-base buffer)
 			    (when (and (not patcher-sources)
 				       (patcher-change-logs buffer))
-			      (patcher-error "\
-It seems that your project is out of date.  \
-Please update it before running Patcher."))
+			      (patcher-change-logs-diff-error))
 			    ;; ChangeLogs do not appear, so we can insert the
 			    ;; diff right now, and then generate the
 			    ;; skeletons.
@@ -2098,6 +2142,8 @@ When called interactively, use a prefix (ARG) to override the commit
 command to use.  Note that this is not meant to modify the source and
 ChangeLog files affected by the commit: they are computed automatically."
   (interactive "P")
+  (and patcher-change-committed
+       (patcher-error "Change already committed !"))
   (let* ((buffer (generate-new-buffer "*Patcher Log Message*"))
 	 (project patcher-project)
 	 (directory (default-directory))
@@ -2186,6 +2232,94 @@ this, unless you know what you're doing.
   "Mailing options for Patcher projects."
   :group 'patcher)
 
+(defcustom patcher-mail-check-change-logs-insertion 'ask
+  "*ChangeLogs insertion checking prior to sending a Patcher mail.
+
+This option affects the behavior of Patcher when ChangeLogs are supposed
+to appear by manual insertion into the mail buffer:
+- if nil, Patcher never checks that you have inserted them, and lets you
+  send the message as-is,
+- if t, Patcher blindly aborts the sending process if you have forgotten
+  to insert the ChangeLogs in the message buffer,
+- if 'ask (the default), Patcher asks you whether you want to proceed with
+  sending or not."
+  :group 'patcher-mail
+  :type '(radio (const :tag "Never check" nil)
+		(const :tag "Abort sending upon omission" t)
+		(const :tag "Ask the user" ask)))
+
+(defcustom patcher-mail-check-commit-action 'ask
+  "*Commit action checking prior to sending a Patcher mail.
+
+This option affects the behavior of Patcher when you have set the
+:commit-privilege project option:
+- if nil, Patcher never checks that you have commited your changes,
+  and lets you send the message without having done so,
+- if t, Patcher blindly aborts the sending process if you have forgotten
+  to commit your changes,
+- if 'ask (the default), Patcher asks you whether you want to proceed with
+  sending or not."
+  :group 'patcher-mail
+  :type '(radio (const :tag "Never check" nil)
+		(const :tag "Abort sending upon omission" t)
+		(const :tag "Ask the user" ask)))
+
+(defun patcher-before-send ()
+  ;; Function hooked in the different mailing methods to perform some
+  ;; checkings prior to sending the message.
+  ;; #### NOTE: it is currently (and probably not worth it) to offer an
+  ;; automatic ChangeLog insertion or commit operation at that point: we're
+  ;; already in an interactive call (the message sending pocess) and a complex
+  ;; trickery would be necessary in case of operation failure. So it's simpler
+  ;; to just abort the sending, let the user manually fix things, and re-send
+  ;; the message.
+
+  ;; Check ChangeLogs insertion:
+  (let ((updating
+	 (patcher-project-option patcher-project :change-logs-updating))
+	(appearance
+	 (patcher-project-option patcher-project :change-logs-appearance)))
+    (when (and patcher-mail-check-change-logs-insertion
+	       (eq updating 'automatic) appearance)
+      (cond ((or (eq appearance 'verbatim) (eq appearance 'packed))
+	     (or (patcher-extent 'patcher-diff)
+		 (patcher-error "There's no diff in this message !"))
+	     (when (null (patcher-extent 'patcher-change-logs))
+	       (let ((proceed
+		      (or (null patcher-mail-check-change-logs-insertion)
+			  (and (eq patcher-mail-check-change-logs-insertion
+				   'ask)
+			       (y-or-n-p "\
+You did not insert the ChangeLog entries. Proceed with sending anyway ? ")))))
+		 (unless proceed (patcher-error "\
+Sending aborted. Please insert the ChangeLogs first."))))
+	     )
+	    ((eq appearance 'patch)
+	     (unless (patcher-change-logs)
+	       (let ((proceed
+		      (or (null patcher-mail-check-change-logs-insertion)
+			  (and (eq patcher-mail-check-change-logs-insertion
+				   'ask)
+			       (y-or-n-p "\
+You did not insert the ChangeLog entries. Proceed with sending anyway ? ")))))
+		 (unless proceed(patcher-error "\
+Sending aborted. Please insert the ChangeLogs first."))))
+	     )
+	    (t
+	     (patcher-error "invalid `change-logs-appearance' option: %s"
+			    appearance))
+	    )))
+  ;; Check commit operation:
+  (when (and (patcher-project-option patcher-project :commit-privilege)
+	     (not patcher-change-committed))
+    (let ((proceed (or (null patcher-mail-check-commit-action)
+		       (and (eq patcher-mail-check-commit-action 'ask)
+			    (y-or-n-p "\
+You did not commit your changes. Proceed with sending anyway ? ")))))
+      (unless proceed (patcher-error "\
+Sending aborted. Please commit your changes first.")))
+    ))
+
 (defun patcher-after-send (&optional unused)
   ;; Function hooked in the different mailing methods to clean up the place
   ;; when a Patcher mail is sent.
@@ -2208,6 +2342,7 @@ this, unless you know what you're doing.
   "Pretend to send a fake Patcher mail.
 Only perform the usual cleanup after real Patcher mails are sent."
   (interactive)
+  (patcher-before-send)
   (patcher-after-send nil)
   (kill-buffer (current-buffer)))
 
@@ -2232,7 +2367,8 @@ Used for editing a fake Patcher mail.
 ;; Interface to the different mailing methods ================================
 
 (patcher-globally-declare-fboundp
- '(gnus-alive-p gnus-post-news message-goto-subject message-goto-body))
+ '(gnus-alive-p gnus gnus-other-frame gnus-post-news
+		message-mail message-goto-subject message-goto-body))
 
 (defun patcher-mail-compose-mail (project subject)
   "Prepare a patch-related mail with the `compose-mail' function.
@@ -2242,7 +2378,21 @@ This function uses the `:to-address' project option to determine the email
 address for sending the message.  Otherwise, the address is prompted for."
   (compose-mail (or (patcher-project-option project :to-address)
 		    (read-string "To address: "))
-		subject nil nil nil nil '((patcher-after-send))))
+		subject nil nil nil nil '((patcher-after-send)))
+  (cond ((eq mail-user-agent 'sendmail-user-agent)
+	 (add-local-hook 'mail-send-hook 'patcher-before-send))
+	((eq mail-user-agent 'message-user-agent)
+	 (add-local-hook 'message-send-hook 'patcher-before-send))
+	(t
+	 (warn "\
+Your mail user agent (%s) is not fully supported by Patcher.
+This is not critical: it onlly means that Patcher will not be
+able to perform some checkings before sending the message.
+
+Please report this message to <didier@xemacs.org>."
+	       mail-user-agent
+	       ))
+	))
 
 (defun patcher-mail-sendmail (project subject)
   "Prepare a patch-related mail with the `mail' function.
@@ -2253,7 +2403,8 @@ address for sending the message.  Otherwise, the address is prompted for."
   (require 'sendmail)
   (mail nil (or (patcher-project-option project :to-address)
 		(read-string "To address: "))
-	subject nil nil nil '((patcher-after-send))))
+	subject nil nil nil '((patcher-after-send)))
+  (add-local-hook 'mail-send-hook 'patcher-before-send))
 
 (defvar message-exit-actions)
 (defun patcher-mail-message (project subject)
@@ -2270,7 +2421,9 @@ address for sending the message.  Otherwise, the address is prompted for."
   ;; completely ignores the `send-actions' argument! So we need to set the
   ;; value ourselves. `message-exit-actions' seems more appropriate than
   ;; `message-send-actions'.
-  (push '(patcher-after-send) message-exit-actions))
+  (push '(patcher-after-send) message-exit-actions)
+  (add-local-hook 'message-send-hook 'patcher-before-send))
+
 
 (defcustom patcher-mail-run-gnus 'prompt
   "*Whether Patcher should run Gnus.
@@ -2349,7 +2502,8 @@ buffer).  Otherwise, the group is prompted for."
     (message-goto-subject)
     (insert subject)
     (message-goto-body)
-    (push '(patcher-after-send) message-exit-actions)))
+    (push '(patcher-after-send) message-exit-actions))
+  (add-local-hook 'message-send-hook 'patcher-before-send))
 
 (defun patcher-mail-fake (project subject)
   "Prepare a patch-related fake mail.
