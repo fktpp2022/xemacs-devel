@@ -1,3 +1,7 @@
+2004-09-06  Norbert Koch  <viteno@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.65 released.
+
 2004-08-31  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 3.6 is released.
