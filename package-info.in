@@ -1,0 +1,10 @@
+(xemacs-devel
+  (version VERSION
+   description "Emacs Lisp developer support."
+   filename FILENAME
+   md5sum MD5SUM
+   size SIZE
+   provides (docref eldoc elp find-func ielm regexp-opt trace)
+   requires (REQUIRES)
+   type single
+))
