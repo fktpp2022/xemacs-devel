@@ -1,3 +1,7 @@
+2002-02-25  Didier Verna  <didier@xemacs.org>
+
+	* Patcher 3.0 is released.
+
 2002-02-22  Steve Youngs  <youngs@xemacs.org>
 
 	* package-info.in: Add patch-keywords.
@@ -25,8 +29,8 @@
 	(patch-keywords-message-beginning-of-line): Use
 	`patch-keywords-in-header-p' in older gnus-versions < 5.090004.
 	(patch-keywords-insert): Supply version	argument to
-	`gnus-continuum-version'.  It wasn't optional in gnus-versions 
-	< 5.090004. 
+	`gnus-continuum-version'.  It wasn't optional in gnus-versions
+	< 5.090004.
 
 2002-01-14  Steve Youngs  <youngs@xemacs.org>
 
@@ -79,7 +83,7 @@
 	of concat to build path.
 	* bench.el (bench-small-lisp-file): Ditto.
 
-2001-09-04  Jeff Mincy  <jeff@delphioutpost.com>  
+2001-09-04  Jeff Mincy  <jeff@delphioutpost.com>
 
 	* hide-copyleft.el (hide-copyleft-region): Make it interactive.
 
