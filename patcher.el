@@ -1,13 +1,13 @@
 ;;; patcher.el --- Utility for mailing patch information
 
-;; Copyright (C) 1999, 2000, 2001, 2002, 2003 Didier Verna.
+;; Copyright (C) 1999, 2000, 2001, 2002, 2003, 2004 Didier Verna.
 
 ;; PRCS: $Id$
 
 ;; Author:        Didier Verna <didier@xemacs.org>
 ;; Maintainer:    Didier Verna <didier@xemacs.org>
 ;; Created:       Tue Sep 28 18:12:43 1999
-;; Last Revision: Tue Jan  7 19:20:14 2003
+;; Last Revision: Tue Aug 31 14:14:48 2004
 ;; Keywords:      maint
 
 ;; This file is part of Patcher.
@@ -174,9 +174,9 @@
 ;; ===========================================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-3-5")
+(defconst patcher-prcs-major-version "version-3-6")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
-(defconst patcher-prcs-minor-version "3")
+(defconst patcher-prcs-minor-version "1")
 (defconst patcher-version
   (let ((level patcher-prcs-minor-version)
 	major minor status)
@@ -313,6 +313,42 @@ see how it's done for the built-in methods."
 		(const gnus)
 		(const fake)
 		(symbol :tag "other")))
+
+(defcustom patcher-default-user-name nil
+  "*Default user full name to use when sending a Patcher mail.
+
+If not defined, `user-full-name' is used."
+  :group 'patcher-default
+  :type  '(choice (const :tag "user-full-name" nil)
+	          string))
+
+(defcustom patcher-default-user-mail nil
+  "*Default user mail address to use when sending a Patcher mail.
+
+If not defined, `user-mail-address' is used."
+  :group 'patcher-default
+  :type '(choice (const :tag "user-mail-address" nil)
+	          string))
+
+(defcustom patcher-default-to-address "xemacs-patches@xemacs.org"
+  "*Default To: header value to use when sending a Patcher mail.
+
+This variable is used by all mail methods except the 'gnus one \(see
+`patcher-default-mail-method').  If not defined, it is prompted for."
+  :group 'patcher-default
+  :type '(choice (const :tag "Ask" nil)
+		 string))
+
+(defcustom patcher-default-gnus-group nil
+  "*Default Gnus group to use when sending a Patcher mail.
+
+This variable is used only in the 'gnus mail method \(see
+`patcher-default-mail-method').  The mail sending process will behave as if
+you had typed `C-u a' in the group buffer on that Gnus group.  If not
+defined, it is prompted for."
+  :group 'patcher-default
+  :type  '(choice (const :tag "Ask" nil)
+	          string))
 
 (defcustom patcher-default-subject-prefix "[PATCH]"
   "*Default prefix for the subject of Patcher mails.
@@ -628,24 +664,6 @@ See also the variable `patcher-default-kill-source-files-after-sending'."
   :group 'patcher-default
   :type 'boolean)
 
-(defcustom patcher-default-to-address "xemacs-patches@xemacs.org"
-  "*Default email address to use when sending a Patcher mail.
-
-This variable is used by all mail methods except the 'gnus one \(see
-`patcher-default-mail-method').  If not defined, it is prompted for."
-  :group 'patcher-default
-  :type 'string)
-
-(defcustom patcher-default-gnus-group ""
-  "*Default Gnus group to use when sending a Patcher mail.
-
-This variable is used only in the 'gnus mail method \(see
-`patcher-default-mail-method').  The mail sending process will behave as if
-you had typed `C-u a' in the group buffer on that Gnus group.  If not
-defined, it is prompted for."
-  :group 'patcher-default
-  :type 'string)
-
 (defcustom patcher-default-themes nil
   "*Default themes to use in Patcher projects.
 
@@ -680,6 +698,26 @@ This is a list of theme names (symbols) that must be defined in the
 		  (const gnus)
 		  (const fake)
 		  (symbol :tag "other")))
+    (list :inline t :tag "User name"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :user-name)
+	  (choice (const :tag "user-full-name" nil)
+		  string))
+    (list :inline t :tag "User mail"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :user-mail)
+	  (choice (const :tag "user-mail-address" nil)
+	          string))
+    (list :inline t :tag "To address"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :to-address)
+	  (choice (const :tag "Ask" nil)
+		  string))
+    (list :inline t :tag "Gnus group"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :gnus-group)
+	  (choice (const :tag "Ask" nil)
+		  string))
     (list :inline t :tag "Subject prefix"
 	  :format "%{%t%}: %v"
 	  (const  :tag "" :value :subject-prefix)
@@ -693,7 +731,7 @@ This is a list of theme names (symbols) that must be defined in the
 	  :format "%{%t%}: %v"
 	  (const  :tag "" :value :subject)
 	  string)
-    (list :inline t :tag "Mail Prologue"
+    (list :inline t :tag "Mail prologue"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :mail-prologue)
 	  string)
@@ -743,7 +781,7 @@ This is a list of theme names (symbols) that must be defined in the
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :diff-command)
 	  string)
-    (list :inline t :tag "After Diff Hook"
+    (list :inline t :tag "After diff hook"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :after-diff-hook)
 	  hook)
@@ -796,7 +834,7 @@ This is a list of theme names (symbols) that must be defined in the
 	  (const :tag "" :value :kill-source-files-after-sending)
 	  boolean)
     (list :inline t
-	  :tag "Kill ChangeLogs after sending"
+	  :tag "Kill changeLogs after sending"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :kill-change-logs-after-sending)
 	  boolean)
@@ -805,14 +843,6 @@ This is a list of theme names (symbols) that must be defined in the
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :kill-source-files-after-diffing)
 	  boolean)
-    (list :inline t :tag "To Address"
-	  :format "%{%t%}: %v"
-	  (const  :tag "" :value :to-address)
-	  string)
-    (list :inline t :tag "Gnus Group"
-	  :format "%{%t%}: %v"
-	  (const  :tag "" :value :gnus-group)
-	  string)
     (list :inline t :tag "Themes"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :themes)
@@ -2701,6 +2731,21 @@ Used for editing a fake Patcher mail.
  '(gnus-alive-p gnus gnus-other-frame gnus-post-news
 		message-mail message-goto-subject message-goto-body))
 
+(defmacro patcher-with-mail-parameters (project &rest body)
+  ;; Wrap BODY in a let construct possibly defining user-full-name and
+  ;;user-mail-address by Patcher options.
+  ;; Return the value of BODY execution.
+  ;; #### NOTE: why is it called like this ? Because I'm sure one day or
+  ;;another, some sucker will ask for more parameters, like the mail
+  ;;signature for instance ;-)
+  `(let ((user-full-name (or (patcher-project-option ,project :user-name)
+			     user-full-name))
+	 (user-mail-address (or (patcher-project-option ,project :user-mail)
+				user-mail-address)))
+    ,@body))
+(put 'patcher-with-mail-parameters 'lisp-indent-function 1)
+
+
 (defun patcher-mail-compose-mail (project subject)
   "Prepare a patch-related mail with the `compose-mail' function.
 
@@ -2708,9 +2753,11 @@ This function uses the `:to-address' project option to determine the email
 address for sending the message.  Otherwise, the address is prompted for.
 
 See also the `mail-user-agent' variable."
-  (compose-mail (or (patcher-project-option project :to-address)
-		    (read-string "To address: "))
-		subject nil nil nil nil '((patcher-after-send)))
+
+  (patcher-with-mail-parameters project
+    (compose-mail (or (patcher-project-option project :to-address)
+		      (read-string "To address: "))
+		  subject nil nil nil nil '((patcher-after-send))))
   (cond ((eq mail-user-agent 'sendmail-user-agent)
 	 (add-local-hook 'mail-send-hook 'patcher-before-send))
 	((or (eq mail-user-agent 'message-user-agent)
@@ -2734,9 +2781,10 @@ This method requires the `sendmail' library.
 This function uses the `:to-address' project option to determine the email
 address for sending the message.  Otherwise, the address is prompted for."
   (require 'sendmail)
-  (mail nil (or (patcher-project-option project :to-address)
-		(read-string "To address: "))
-	subject nil nil nil '((patcher-after-send)))
+  (patcher-with-mail-parameters project
+    (mail nil (or (patcher-project-option project :to-address)
+		  (read-string "To address: "))
+	  subject nil nil nil '((patcher-after-send))))
   (add-local-hook 'mail-send-hook 'patcher-before-send))
 
 (defvar message-exit-actions)
@@ -2747,9 +2795,10 @@ This method requires the `message' library.
 This function uses the `:to-address' project option to determine the email
 address for sending the message.  Otherwise, the address is prompted for."
   (require 'message)
-  (message-mail (or (patcher-project-option project :to-address)
-		    (read-string "To address: "))
-		subject nil nil nil nil '(patcher-after-send))
+  (patcher-with-mail-parameters project
+    (message-mail (or (patcher-project-option project :to-address)
+		      (read-string "To address: "))
+		  subject nil nil nil nil '(patcher-after-send)))
   ;; #### FIXME: There appears to be a bug in message.el: message-mail
   ;; completely ignores the `send-actions' argument! So we need to set the
   ;; value ourselves. `message-exit-actions' seems more appropriate than
@@ -2833,7 +2882,8 @@ buffer).  Otherwise, the group is prompted for."
   ;; This binding is necessary to let message-mode hooks perform correctly.
   (let ((gnus-newsgroup-name (or (patcher-project-option project :gnus-group)
 				 (read-string "Gnus group name: "))))
-    (gnus-post-news 'post gnus-newsgroup-name)
+    (patcher-with-mail-parameters project
+      (gnus-post-news 'post gnus-newsgroup-name))
     (message-goto-subject)
     (insert subject)
     (message-goto-body)

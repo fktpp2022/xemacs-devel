@@ -2,14 +2,14 @@
 
 @c patcher.texi --- Patcher documentation
 
-@c Copyright (C) 2002-2003 Didier Verna.
+@c Copyright (C) 2002, 2003, 2004 Didier Verna.
 
 @c PRCS: $Id$
 
 @c Author:        Didier Verna <didier@lrde.epita.fr>
 @c Maintainer:    Didier Verna <didier@lrde.epita.fr>
 @c Created:       Sun Apr 21 21:34:06 2002 under XEmacs 21.5 (beta 1)
-@c Last Revision: Tue Jan  7 19:18:41 2003
+@c Last Revision: Tue Aug 31 14:14:48 2004
 
 @c This file is part of Patcher.
 
@@ -50,8 +50,8 @@
 @c ====================================================================
 @c Definitions
 @c ====================================================================
-@set VERSION 3.5
-@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003
+@set VERSION 3.6
+@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004
 
 
 @c ====================================================================
@@ -867,6 +867,20 @@ When preparing a message, Patcher can fill some parts of it for you.
 Here's a list of mail-related project options.
 
 @table @code
+@item :user-name
+@vindex patcher-default-user-name
+@vindex :user-name
+The name (your name) to use when composing the message. It will affect
+the @code{From:} header. This option is used by all mail methods but
+@code{fake}. If not given, @code{user-full-name} is used.
+
+@item :user-mail
+@vindex patcher-default-user-mail
+@vindex :user-mail
+The mail (your mail) address to use when composing the message. It will
+affect the @code{From:} header. This option is used by all mail methods but
+@code{fake}. If not given, @code{user-mail-address} is used.
+
 @item :to-address
 @vindex patcher-default-to-address
 @vindex :to-address
@@ -880,6 +894,10 @@ prompted for when calling @code{patcher-mail}.
 The Gnus group name to use for posting messages (a string). This option
 is used only by the @code{gnus} mail method. If not given, it is
 prompted for when calling @code{patcher-mail}.
+
+Note that if you configured your name and mail in Gnus, for instance
+through posting styles, these configurations take precedence over the
+corresponding Patcher options.
 
 @item :subject-prefix
 @vindex patcher-default-subject-prefix
