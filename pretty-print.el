@@ -116,6 +116,9 @@
 ; Change History
 ; 
 ; $Log$
+; Revision 1.2  1998/02/10 16:23:33  steveb
+; pretty-print fixes
+;
 ; Revision 1.4  1993/03/25  14:09:52  bosch
 ; Commands `prettyexpand-sexp' and `prettyexpand-all-sexp' and
 ; corresponding key bindings added.  Commands pp-{function, variable}
@@ -473,7 +476,7 @@ Line breaks are done before the following keywords: "
 
 (defun pp-internal-let ()
   "Pretty print a let-like  form.
-Cursor is behind funtion symbol."
+Cursor is behind function symbol."
   (down-list 1)
   (while (not (= (following-char) ?\)))
     (if (= (following-char) ?\()
@@ -486,7 +489,7 @@ Cursor is behind funtion symbol."
 
 (defun pp-internal-cond ()
   "Pretty print a cond-like  form.
-Cursor is behind funtion symbol."
+Cursor is behind function symbol."
   (skip-chars-forward " \n\t")
   (while (not (= (following-char) ?\)))
     (pp-internal-body-list)

@@ -1,3 +1,7 @@
+2000-10-05  Martin Buchholz  <martin@xemacs.org>
+
+	* *: Mega typo fix.
+
 2000-03-05  Martin Buchholz  <martin@xemacs.org>
 
 	* profile.el (compile-and-profile): New.
