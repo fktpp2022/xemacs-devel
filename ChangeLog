@@ -1,3 +1,7 @@
+1998-01-24  SL Baur  <steve@altair.xemacs.org>
+
+	* Makefile (VERSION): Update to package standard 1.0.
+
 1998-01-13  Hrvoje Niksic  <hniksic@srce.hr>
 
 	* old-prim/profile.el (profile-results): Use call-count-profile-table.

@@ -1,5 +1,14 @@
 (xemacs-devel
-  (version VERSION
+  (standards-version 1.0
+   version VERSION
+   author-version AUTHOR_VERSION
+   date DATE
+   build-date BUILD_DATE
+   maintainer MAINTAINER
+   distribution stable
+   priority medium
+   category CATEGORY
+   dump nil
    description "Emacs Lisp developer support."
    filename FILENAME
    md5sum MD5SUM
