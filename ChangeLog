@@ -1,3 +1,8 @@
+2000-05-28  Jim Radford  <radford@robotics.caltech.edu>
+
+	* find-func.el (find-function-noselect): Aliased builtins can now
+	be found with find-function.
+
 2000-07-10  Ben Wing  <ben@xemacs.org>
 
 	* find-func.el (find-function-regexp): augment to include various
