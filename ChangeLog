@@ -1,3 +1,12 @@
+2003-03-09  Ben Wing  <ben@xemacs.org>
+
+	* Makefile:
+	Delete explicit compile:: and binkit: rules.
+	Don't add custom-load.elc to the list of generated elc's.
+	Use EXPLICIT_DOCS instead of explicitly giving the targets
+	and dependencies.
+	Delete recursive doc targets and do docs at top-level.
+
 2003-03-02  Norbert Koch  <nk@viteno.net>
 
 	* Makefile (VERSION): XEmacs package 1.52 released.

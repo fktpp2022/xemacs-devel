@@ -1,3 +1,7 @@
+2003-03-09  Ben Wing  <ben@xemacs.org>
+
+	* Makefile: Deleted.
+
 2002-07-02  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 3.4 is released.
