@@ -1,6 +1,7 @@
 ;;; profile.el --- basic profiling commands for XEmacs
 
-;; Copyright (C) 1996 Ben Wing, (C) 1997 Free Software Foundation.
+;; Copyright (C) 1996, 2002 Ben Wing.
+;; Copyright (C) 1997 Free Software Foundation.
 
 ;; Maintainer: XEmacs Development Team
 ;; Keywords: internal
@@ -33,138 +34,189 @@
 
 ;; The profiler works by catching "ticks" (actually SIGPROF signals),
 ;; and looking at the current Lisp function, at the time of each tick.
-;; The output of this process is a hash table with keys being the
-;; functions, and values being the number of ticks per function.
+;; In addition, call counts for each function called are recorded.
 ;; `profile-results' pretty-prints this information.
-;; Unless stated otherwise, profiling info is being accumulated
-;; incrementally through several profile runs (the current info is
-;; always available by `get-profiling-info').  Use
-;; `clear-profiling-info' to break the accumulation chain.
 
 ;; Caveats (ELP users should read this):
+;;
 ;; 1) The time reported is function time, rather than
 ;;    function+descendants time;
 ;; 2) Each tick is equivalent to 1ms (which can be changed), but this
 ;;    is CPU time (user+kernel), not the real time;
-;; 3) Only the actual funcalls are profiled.  If a subr Ffoo calls
-;;    Fbar using Fbar (), only Ffoo will appear in the profile.
+;; 3) Only the actual funcalls are profiled.  If, in the C code, a subr
+;;    Ffoo calls Fbar directly, using Fbar (), only Ffoo will appear in
+;;    the profile.
+;; 4) When profiling complex forms, more meaningful results are achieved
+;;    by byte-compiling, e.g. with `compile-and-profile'.
 
-;; A typical profiling session consists of using `clear-profiling-info'
-;; followed by `profile' or `profile-key-sequence', followed by
-;; `profile-results'.
+;; There are three levels of functions:
+;;
+;; -- High-level interactive commands for profiling key sequences, commands,
+;;    and expressions (`profile-key-sequence', `profile-command',
+;;    `profile-expression').
+;;
+;; -- Functions for profiling forms, optionally byte-compiled (`profile',
+;;    `continue-profile', `compile-and-profile',
+;;    `compile-and-continue-profile'), which can be conveniently executed
+;;    from the `Eval:' prompt or *scratch* buffer.  Use the `compile-and-'
+;;    versions with complex forms, for more meaningful results.
+;;
+;; -- The basic API, for complete control over the profiling process
+;;    (`clear-profiling-info', `start-profiling', `stop-profiling',
+;;     `profile-results', `get-profiling-info', `combine-profiling-info',
+;;     `save-profiling-info').
+;;
+;; For instance, to see where Gnus spends time when generating
+;; Summary buffer, go to the group buffer and press
+;; `M-x profile-key-sequence RET SPC'.
 
-;; For instance, to see where Gnus spends time when generating Summary
-;; buffer, go to the group buffer, and press `M-x clear-profiling-info'
-;; followed by `M-x profile-key-sequence RET SPC'.
-
-;; A convenient higher level profiling tool is `compile-and-profile',
-;; which automatically byte-compiles code to be profiled.
-;; This makes the profiling results more meaningful.
 
 ;;; Code:
 
 ;;;###autoload
-(defun profile-results (&optional info stream)
+(defun profile-results (&optional info stream sort-by-call-count)
   "Print profiling info INFO to STREAM in a pretty format.
 If INFO is omitted, the current profiling info is retrieved using
  `get-profiling-info'.
-If STREAM is omitted, either a *Profiling Results* buffer or standard
- output are used, depending on whether the function was called
- interactively or not."
-  (interactive)
-  (setq info (if info
-		 (copy-alist info)
-	       (get-profiling-info)))
-  (when (and (not stream)
-	     (interactive-p))
-    (pop-to-buffer (get-buffer-create "*Profiling Results*"))
-    (erase-buffer))
-  (let ((standard-output (or stream (if (interactive-p)
-					(current-buffer)
-				      standard-output)))
-	;; Calculate the longest function
-	(maxfunlen (apply #'max
-			  (length "Function Name")
-			  (mapcar
-			   (lambda (el)
-			     ;; Functions longer than 50 characters (usually
-			     ;; anonymous functions) don't qualify
-			     (let ((l (length (format "%s" (car el)))))
-			       (if (< l 50)
-				   l 0)))
-			   info))))
-    (princ (format "%-*s    Ticks    %%/Total   Call Count\n"
-		   maxfunlen "Function Name"))
-    (princ (make-string maxfunlen ?=))
-    (princ "    =====    =======   ==========\n")
-    (let ((sum (float (apply #'+ (mapcar #'cdr info)))))
-      (dolist (entry (nreverse (sort info #'cdr-less-than-cdr)))
-	(princ (format "%-*s %8d    %7.3f    %s\n"
-		       maxfunlen (car entry) (cdr entry)
-		       (* 100 (/ (cdr entry) sum))
-		       (let ((count (gethash (car entry)
-					     call-count-profile-table)))
-			 (if count (format "%9d" count) "")))))
-      (princ (make-string maxfunlen ?-))
-      (princ "---------------------------------\n")
-      (princ (format "%-*s    %5d    %7.3f\n" maxfunlen "Total" sum 100.0))
-      (princ (format "\n\nOne tick = %g ms\n"
-		     (/ default-profiling-interval 1000.0)))
-      (and (boundp 'internal-error-checking)
-	   internal-error-checking
-	   (princ "
+If STREAM is omitted, the results will be displayed in a temp buffer
+ using `with-output-to-temp-buffer'; otherwise, they will simply be
+ printed into STREAM.  Use `standard-output' explicitly if you
+ want standard output.
+If SORT-BY-CALL-COUNT is non-nil (interactively, the prefix arg),
+ display items sorted by call count rather than timing."
+  (interactive (list nil nil current-prefix-arg))
+  (if sort-by-call-count (beep))
+  (or info (setq info (get-profiling-info)))
+  (if (not stream)
+      (if (fboundp 'with-displaying-temp-buffer)
+	  (with-displaying-temp-buffer "*Profiling Results*"
+	      (profile-results info standard-output sort-by-call-count))
+	(pop-to-buffer (get-buffer-create "*Profiling Results*"))
+	(erase-buffer)
+	(profile-results info (current-buffer))
+	(goto-char (point-min)))
+    (let* ((standard-output stream)
+	   ;; #### Support old profile format for the moment
+	   (timing (if (consp (car info)) (copy-alist info)
+		     (loop for x being the hash-key in (getf info 'timing)
+		       using (hash-value y)
+		       collect (cons x y))))
+	   (call-count (if-boundp 'call-count-profile-table
+			   call-count-profile-table
+			 (getf info 'call-count)))
+	   maxfunlen)
+      ;; Add entries for any functions with call counts but no ticks
+      (loop for x being the hash-key in call-count using (hash-value y) do
+	(if (not (assoc x timing))
+	    (push (cons x 0) timing)))
+      ;; Calculate the longest function
+      (setq maxfunlen
+	    (apply #'max
+		   (length "Function Name")
+		   (mapcar
+		    (lambda (el)
+		      ;; Functions longer than 50 characters (usually
+		      ;; anonymous functions) don't qualify
+		      (let ((l (length (format "%s" (car el)))))
+			(if (< l 50)
+			    l 0)))
+		    timing)))
+      (princ (format "%-*s    Ticks    %%/Total   Call Count\n"
+		     maxfunlen "Function Name"))
+      (princ (make-string maxfunlen ?=))
+      (princ "    =====    =======   ==========\n")
+      (let ((sum (float (apply #'+ (mapcar #'cdr timing)))))
+	(dolist (entry
+		 (nreverse
+		  (sort timing
+			(if sort-by-call-count
+			    #'(lambda (a b)
+				(< (or (gethash (car a) call-count) 0)
+				   (or (gethash (car b) call-count) 0)))
+			  #'cdr-less-than-cdr))))
+	  (princ (format "%-*s %8d    %7.3f    %s\n"
+			 maxfunlen (car entry) (cdr entry)
+			 (* 100 (/ (cdr entry) sum))
+			 (let ((count (gethash (car entry) call-count)))
+			   (if count (format "%9d" count) "")))))
+	(princ (make-string maxfunlen ?-))
+	(princ "---------------------------------\n")
+	(princ (format "%-*s    %5d    %7.3f\n" maxfunlen "Total" sum 100.0))
+	(princ (format "\n\nOne tick = %g ms\n"
+		       (/ default-profiling-interval 1000.0)))
+	(and (boundp 'internal-error-checking)
+	     (delq 'quick-build internal-error-checking)
+	     (princ "
 WARNING: Error checking is turned on in this XEmacs.  This might make
-         the measurements very unreliable.\n"))))
-  (when (and (not stream)
-	     (interactive-p))
-    (goto-char (point-min))))
+         the measurements very unreliable.\n"))))))
 
-;; Support the old name for a while.
-(define-obsolete-function-alias 'pretty-print-profiling-info
-  'profile-results)
+;;;###autoload
+(defun combine-profiling-info (&rest info)
+  "Add up the profiling results accumulated during many profiling sessions.
+See `profile'."
+  (if-boundp 'call-count-profile-table
+      ;; #### old format
+      (let ((hash (make-hash-table :test 'equal)))
+	(loop for i in info do
+	  (loop for (x . y) in i do
+	    (puthash x (+ y (or (gethash x hash) 0)) hash)))
+	(loop for x being the hash-key in hash using (hash-value y)
+	  collect (cons x y)))
+    (let ((ninfo (list 'timing (make-hash-table :test 'equal)
+		       'call-count (make-hash-table :test 'equal))))
+      (loop
+	for i in info do
+	(loop for (key hash) on i by #'cddr
+	  for reshash = (getf ninfo key) do
+	  (loop for x being the hash-key in hash using (hash-value y) do
+	    (puthash x (+ (or y 0) (or (gethash x reshash) 0)) reshash))))
+      ninfo)))
 
-(defun profile-call-count-results (&optional table)
-  "Pretty-print the call-count hash-table TABLE.
-Unlike `pretty-print-profiling-info', this prints all the data in the
- TABLE, and does not depend on SIGPROF-based profiling info.
-If TABLE is nil, `call-count-profile-table' is used."
-  (interactive)
-  (or table
-      (setq table call-count-profile-table))
-  (let (list)
-    ;; Convert the hash table to a list
-    (maphash (lambda (key value)
-	       (push (cons key value) list))
-	     table)
-    (pop-to-buffer (get-buffer-create "*Profiling Results*"))
-    (erase-buffer)
-    (let (;; Junk stolen from pretty-print-profiling-info
-	  (maxfunlen (apply #'max
-			  (length "Function Name")
-			  (mapcar
-			   (lambda (el)
-			     ;; Functions longer than 50 characters (usually
-			     ;; anonymous functions) don't qualify
-			     (let ((l (length (format "%s" (car el)))))
-			       (if (< l 50)
-				   l 0)))
-			   list))))
-      (insert (format "%-*s   Call Count\n" maxfunlen "Function Name")
-	      (make-string maxfunlen ?=)
-	      "   ==========\n")
-      (dolist (entry (nreverse (sort list #'cdr-less-than-cdr)))
-	(insert (format "%-*s   %d\n"
-			maxfunlen (car entry) (cdr entry))))
-      (goto-char (point-min)))))
+;;;###autoload
+(defmacro save-profiling-info (&rest body)
+  "Execute BODY, preserving the profiling info and profiling on-ness."
+  (let ((old-profiling-info (gensym "spi"))
+	(old-was-profiling (gensym "spi")))
+  `(let ((,old-profiling-info (get-profiling-info))
+	 (,old-was-profiling (profiling-active-p)))
+     (unwind-protect
+	 (progn ,@body)
+       (if (not (eq ,old-was-profiling (profiling-active-p)))
+	   (if ,old-was-profiling (start-profiling) (stop-profiling)))
+       (set-profiling-info ,old-profiling-info)))))
 
 ;;;###autoload
 (defmacro profile (&rest forms)
-  "Turn on profiling, execute FORMS and restore profiling state.
-Profiling state here means that if profiling was not in effect when
-PROFILE was called, it will be turned off after FORMS are evaluated.
-Otherwise, profiling will be left running.
+  "Profile FORMS and display results in a temporary buffer.
+This clears out existing profiling info, turns on profiling, executes
+the forms, turns off profiling, and displays the results.
 
-Returns the profiling info, printable by `profile-results'."
+If you want to accumulate the results of multiple profiling runs, you can
+use `continue-profile', which does not clear out existing profiling info.
+
+If you are looking for high-level interactive commands for profiling key
+sequences, commands, and expressions, see `profile-key-sequence',
+`profile-command', and `profile-expression'.
+
+If you need more control over what is profiled and what isn't, use the more
+basic functions `clear-profiling-info', `start-profiling',
+`stop-profiling', `profile-results', `get-profiling-info',
+`combine-profiling-info' and `save-profiling-info'."
+  `(progn
+    (clear-profiling-info)
+     (unwind-protect
+	 (progn
+	   (start-profiling)
+	   ,@forms)
+       (stop-profiling))
+    (profile-results)))
+
+;;;###autoload
+(defmacro continue-profile (&rest forms)
+  "Profile FORMS, combining the results with previous profile runs.
+Display results in a temporary buffer.  Unlike `profile', this does
+not clear out existing profile information first, and will leave profiling
+on if it was already on when this macro was invoked."
   `(let ((was-profiling (profiling-active-p)))
      (unwind-protect
 	 (progn
@@ -172,31 +224,55 @@ Returns the profiling info, printable by `profile-results'."
 	   ,@forms)
        (unless was-profiling
 	 (stop-profiling)))
-     (get-profiling-info)))
+     (profile-results)))
 
 (put 'profile 'lisp-indent-function 0)
+(put 'continue-profile 'lisp-indent-function 0)
 
 ;;;###autoload
-(defun profile-key-sequence (keys)
-  "Dispatch the key sequence KEYS and profile the execution.
+(defun profile-expression (expr &optional arg)
+  "Eval EXPR, profiling the execution and displaying the results.
+With prefix, combine results with results from a previous run."
+  (interactive (list (read (read-string "Expression to profile: "))
+		     current-prefix-arg))
+  (if arg (continue-profile (eval expr))
+    (profile (eval expr))))
+
+;;;###autoload
+(defun profile-command (command &optional arg)
+  "Run COMMAND, profiling the execution and displaying the results.
+With prefix, combine results with results from a previous run."
+  (interactive "CCommand to profile: \nP")
+  (if arg (continue-profile (call-interactively command))
+    (profile (call-interactively command))))
+
+;;;###autoload
+(defun profile-key-sequence (keys &optional arg)
+  "Dispatch the key sequence KEYS, profile the execution and show the results.
 KEYS can be a vector of keypress events, a keypress event, or a character.
-The function returns the profiling info."
-  (interactive "kProfile keystroke: ")
+With prefix, combine results with results from a previous run."
+  (interactive "kProfile keystroke: \nP")
   (and (characterp keys)
        (setq keys (character-to-event keys)))
   (or (vectorp keys)
       (setq keys (vector keys)))
-  (profile
-    (mapc 'dispatch-event keys)))
+  (if arg (continue-profile (mapc 'dispatch-event keys))
+    (profile (mapc 'dispatch-event keys))))
 
 ;;;###autoload
 (defmacro compile-and-profile (&rest forms)
   "Byte compile FORMS, profile the execution, and pretty-print the results."
   `(progn
-     (clear-profiling-info)
      (flet ((compiled-code-being-profiled () ,@forms))
        (byte-compile 'compiled-code-being-profiled)
-       (call-interactively 'profile-results
-			   (profile (compiled-code-being-profiled))))))
+       (profile (compiled-code-being-profiled)))))
+
+;;;###autoload
+(defmacro compile-and-continue-profile (&rest forms)
+  "Like `compile-and-profile' but combine results with previous profile runs."
+  `(progn
+     (flet ((compiled-code-being-profiled () ,@forms))
+       (byte-compile 'compiled-code-being-profiled)
+       (continue-profile (compiled-code-being-profiled)))))
 
 ;;; profile.el ends here

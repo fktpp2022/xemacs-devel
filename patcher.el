@@ -252,7 +252,7 @@
   ;; Construct a filename from FILE relative to DIR (default directory if not
   ;; given). Unless RAW is given, force unix syntax
   (let ((directory-sep-char (if raw directory-sep-char ?/)))
-    (or dir (setq dir (default-directory)))
+    (or dir (setq dir default-directory))
     (file-relative-name (expand-file-name file (expand-file-name dir))
 			(expand-file-name dir))
     ))
@@ -324,7 +324,7 @@
   ;; because auxiliary buffers are currently used only in one Lisp shot, so
   ;; there's no risk of Patcher instances overlapping.
   (let ((project patcher-project)
-	(directory (default-directory))
+	(directory default-directory)
 	(buffer (get-buffer-create " *Patcher Process Output*")))
     (or mail-buffer (setq mail-buffer (current-buffer)))
     (with-current-buffer buffer
@@ -1433,7 +1433,7 @@ doing.
 	  (if (string-match basename-re file)
 	      (setq dirname  (match-string 1 file))
 	    (setq dirname ""))
-	  (setq absfile (expand-file-name file (default-directory)))
+	  (setq absfile (expand-file-name file default-directory))
 	  (setq beg (point-at-bol))
 	  (setq end (or (save-excursion
 			  (and (re-search-forward file-re max t)
@@ -1441,7 +1441,7 @@ doing.
 			max))
 	  (setq change-log
 		(with-temp-buffer
-		  (cd (expand-file-name dirname (default-directory)))
+		  (cd (expand-file-name dirname default-directory))
 		  (find-change-log)))
 	  (let ((extent (make-extent beg end)))
 	    (set-extent-properties extent '(start-open t duplicable t))
@@ -1464,7 +1464,7 @@ doing.
       (narrow-to-region (or min (point-min)) (or max (point-max)))
       (require 'add-log)
       (patch-to-change-log
-       (default-directory)
+       default-directory
        :my-name (patcher-project-option patcher-project
 		  :change-logs-user-name)
        :my-email (patcher-project-option patcher-project
@@ -1475,6 +1475,18 @@ doing.
        ;; Check `patcher-mail-buffer' first because if that is non nil, we're
        ;; in an auxiliary buffer. Otherwise, we're in a Patcher mail one.
        :extent-property-value (or patcher-mail-buffer (current-buffer)))
+      ;; patch-to-change-log has the unfortunate side effect of burying all
+      ;; the ChangeLog buffers when it's done.  this is exactly the opposite
+      ;; of what we want, since once the ChangeLogs have been generated, the
+      ;; next step is to go visit them.  so put them (in order!) directly
+      ;; below the current buffer.
+      (let ((topbuf (car (buffer-list))))
+	(dolist (x (patcher-files-buffers
+		    (symbol-value-in-buffer
+		     'patcher-change-logs
+		     (or patcher-mail-buffer (current-buffer)))))
+	  (bury-buffer x topbuf))
+	(bury-buffer topbuf (car (buffer-list))))
       (widen))
     ))
 
@@ -2210,7 +2222,7 @@ ChangeLog files affected by the commit: they are computed automatically."
        (patcher-error "Change already committed !"))
   (let* ((buffer (generate-new-buffer "*Patcher Log Message*"))
 	 (project patcher-project)
-	 (directory (default-directory))
+	 (directory default-directory)
 	 (mail-buffer (current-buffer)))
     (with-current-buffer buffer
       (patcher-logmsg-mode)

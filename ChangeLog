@@ -1,3 +1,48 @@
+2002-11-29  Ben Wing  <ben@xemacs.org>
+
+	* .cvsignore: Remove files now handled automatically by CVS.
+	* Makefile: Use `compile' instead of hard-coded `all'.
+
+	* patcher.el (patcher-file-relative-name):
+	* patcher.el (patcher-process-output-buffer):
+	* patcher.el (patcher-parse-region):
+	* patcher.el (patcher-generate-change-logs):
+	* patcher.el (patcher-commit-change):
+	Use default-directory instead of dired function (default-directory).
+	Put ChangeLog files in order in buffer list directly below current
+	buffer (*mail*), instead of leaving them buried.
+	
+	* profile.el:
+	* profile.el (profile-results):
+	* profile.el (profile):
+	* profile.el ('pretty-print-profiling-info): Removed.
+	* profile.el (profile-call-count-results): Removed.
+	* profile.el (profile-expression): New.
+	* profile.el (profile-command): New.
+	* profile.el (profile-key-sequence):
+	* profile.el (combine-profiling-info): New.
+	* profile.el (compile-and-profile):
+	* profile.el (compile-and-continue-profile): New.
+	* profile.el (save-profiling-info): New.
+	* profile.el (continue-profile): New.
+
+	Redo interface to eliminate major principle-of-least-surprise
+	violations and make it overall much more convenient.  Goes hand-in-
+	hand with changes on the C level, but still supports the old
+	C level interface.
+
+	Add new low-level functions save-profiling-info,
+	combine-profiling-info and (C level) set-profiling-info, which
+	together allow you full control over the profiling process and
+	allow you to properly implement things like nested profile runs,
+	combining many different profile results into a whole, etc.
+	
+	Remove obsolete (4 years old) pretty-print-profiling-info.
+	Remove profile-call-count-results.  Call counts and now an
+	integral part of the profiling info, and the only real benefit
+	of this function (sort by call-count) is an argument or C-u to
+	profile-results.  
+
 2002-10-15  Ville Skyttä  <scop@xemacs.org>
 
 	* Makefile (srckit): Remove.
