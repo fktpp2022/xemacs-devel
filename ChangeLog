@@ -1,3 +1,7 @@
+2000-03-04  Martin Buchholz  <martin@xemacs.org>
+
+	* profile.el: Doc fixes.
+
 2000-01-13  Andreas Jaeger  <aj@suse.de>
 
 	* regexp-opt.el: Moved to package xemacs-base since other packages
