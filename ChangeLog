@@ -1,3 +1,7 @@
+2001-04-25  Didier Verna  <didier@xemacs.org>
+
+	* Patcher 2.1 is released.
+
 2001-04-12  Steve Youngs  <youngs@xemacs.org>
 
 	* patcher.el: New
@@ -114,7 +118,7 @@
 	`format' format.
 	(find-function-do-it): Fixed problem when a symbol in current
 	buffer found in other-window.
-	Added `help-mode-map' key bindings to `find-function-at-point' and 
+	Added `help-mode-map' key bindings to `find-function-at-point' and
 	`find-variable-at-point' that used to be in "help".
 
 1998-06-15  Jens-Ulrik Petersen  <petersen@kurims.kyoto-u.ac.jp>
@@ -125,7 +129,7 @@
 	(find-function-recenter-line): New variable to control center of
 	definition.
 	(find-function-after-hook): New variable.
-	(find-function-search-for-symbol): `regexp-quote' the symbol name: 
+	(find-function-search-for-symbol): `regexp-quote' the symbol name:
 	needed to find-function `mapcar*' for example.  [Patch from Hrvoje
 	Niksic <hniksic@srce.hr>]
 	(find-function-search-for-symbol): Include library name in error
@@ -191,7 +195,7 @@
 	function definitions with parameters on a new line (suggested by
 	Christoph Wedler <wedler@fmi.uni-passau.de>).
 	(find-variable-regexp): New variable.
-	(find-function-search-for-symbol): New function of stuff taken out 
+	(find-function-search-for-symbol): New function of stuff taken out
 	of `find-function-noselect'
 	(find-function-noselect): Use it and `find-function-regexp'.
 	(find-function-read): Renamed from `find-function-read-function'.
@@ -246,7 +250,7 @@
 
 	* Makefile (ELCS): Add pretty-print.el.
 	Update to latest package spec.
-	
+
 1997-12-10  Christoph Wedler  <wedler@fmi.uni-passau.de>
 
 	* find-func.el (find-function-noselect): `regexp-quote'
