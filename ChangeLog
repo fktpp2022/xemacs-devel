@@ -1,3 +1,7 @@
+2003-10-08  Norbert Koch  <viteno@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.59 released.
+
 2003-03-07  David A. Panariti  <davep@meduseld.net>
 
 	* eldoc.el (eldoc-get-doc): Factored document string extraction
