@@ -41,7 +41,7 @@
 ;;    - (require 'patch-keywords)
 ;;       In your ~/.xemacs/init.el
 
-;;  Then when your are following up to a patch submission, just hit
+;;  Then when you are following up to a patch submission, just hit
 ;;  'M-p'.  You'll be prompted for the keywords to apply to the
 ;;  message.  You can use the history mechanism to select keywords.
 ;;  Enter a null keyword (just hit 'RET') to terminate the list of
@@ -49,7 +49,8 @@
 
 ;;  The keywords are added to 3 separate places in the message.
 ;;    - In abbreviated form (1st character of each keyword) enclosed
-;;      in square brackets at the start of the subject header.
+;;      in square brackets at the start of the subject header (version
+;;      numbers are not abbreviated).
 ;;
 ;;    - In a "X-Reviewer-Action:" header (full keywords).
 ;;
@@ -66,6 +67,7 @@
   (require 'message)
   (autoload 'gnus-continuum-version "gnus"))
 
+;;;###autoload
 (defgroup patch-review nil
   "Patch submission review."
   :group 'mail)

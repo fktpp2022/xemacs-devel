@@ -1,3 +1,8 @@
+2003-08-15  Adrian Aichner  <adrian@xemacs.org>
+
+	* patch-keywords.el: Autoload patch-review defgroup for easier
+	integration of patch-keywords.
+
 2003-08-06  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.57 released.
