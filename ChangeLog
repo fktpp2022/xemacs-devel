@@ -1,5 +1,17 @@
 2001-04-10  Ben Wing  <ben@xemacs.org>
 
+	* patcher.el:
+	* patcher.el (patcher-mail-sendmail):
+	* patcher.el (patcher-mail-message):
+	* patcher.el (patcher-mail-gnus):
+	Remove all eval-when code.  It's not necessary and causes
+	serious problems: You should never defun something to nil
+	in an attempt to eliminate warnings!  This will permanently
+	erase those funs if you attempt to compile in a running
+	XEmacs!
+
+2001-04-10  Ben Wing  <ben@xemacs.org>
+
 	* patcher.el: New file.
 	Written by Didier Verna, with various improvements from Adrian
 	Aichner and me.  Latest improvements:

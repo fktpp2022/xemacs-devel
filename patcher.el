@@ -63,10 +63,6 @@
 
 ;;; Code:
 
-(eval-when (eval load)
-  (require 'add-log)
-  )
-
 ;; Customizable part =========================================================
 
 (defgroup patcher nil
@@ -391,10 +387,6 @@ Otherwise, it is prompted for."
 		    (read-string "To address: "))
 		subject))
 
-(eval-when (compile)
-  ;; Shut up the compiler.
-  (defun mail (arg1 arg2 arg3))
-  )
 (defun patcher-mail-sendmail (project subject)
   "Prepare a patch-related mail with the `mail' function.
 This method requires the `sendmail' library.
@@ -408,10 +400,6 @@ Otherwise, it is prompted for."
 		subject))
 
 
-(eval-when (compile)
-  ;; Shut up the compiler.
-  (defun message-mail (arg1 arg2))
-  )
 (defun patcher-mail-message (project subject)
   "Prepare a patch-related mail with the `message-mail' function.
 This method requires the `message' library.
@@ -424,13 +412,6 @@ Otherwise, it is prompted for."
 		    (read-string "To address: "))
 		    subject))
 
-(eval-when (compile)
-  ;; Shut up the compiler.
-  (defun gnus-alive-p ())
-  (defun gnus-post-news (arg1 arg2))
-  (defun message-goto-subject ())
-  (defun message-goto-body ())
-  )
 (defun patcher-mail-gnus (project subject)
   "Prepare a patch-related mail with the `gnus-post-news' function.
 \(Don't worry, this function can also send mails ;-). This method requires
@@ -450,10 +431,6 @@ the group buffer. Otherwise, it is prompted for."
     (insert subject)
     (message-goto-body)))
 
-(eval-when (compile)
-  ;; Shut up the compiler.
-  (defun patch-to-change-log (arg1 &rest arg2))
-  )
 ;;;###autoload
 (defun patcher-mail (project subject &optional command arg)
   "Send a mail about a patch to apply on a project.
