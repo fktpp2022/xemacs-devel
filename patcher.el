@@ -176,7 +176,7 @@
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
 (defconst patcher-prcs-major-version "version-3-6")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
-(defconst patcher-prcs-minor-version "1")
+(defconst patcher-prcs-minor-version "3")
 (defconst patcher-version
   (let ((level patcher-prcs-minor-version)
 	major minor status)
@@ -1449,7 +1449,9 @@ option."
   "Commit the change described in the current Patcher LogMsg buffer.
 When called interactively, use a prefix to override the commit command."
   (interactive "P")
-  (let ((buffer (patcher-process-output-buffer patcher-mail-buffer))
+  (let ((output-buffer (patcher-process-output-buffer patcher-mail-buffer))
+	(log-buffer (current-buffer))
+	runbuf
 	(change-logs (symbol-value-in-buffer 'patcher-change-logs
 					     patcher-mail-buffer))
 	(sources (symbol-value-in-buffer 'patcher-sources
@@ -1478,33 +1480,35 @@ When called interactively, use a prefix to override the commit command."
       ;; Maybe display the commit command, and make sure the user agrees.
       (when (or (not confirm-commits)
 		(save-window-excursion
-		  (let ((runbuf (get-buffer-create
-				 "*Patcher Commit Command*")))
-		    (erase-buffer runbuf)
-		    (insert-string (format "Command to run:\n\n%s" command)
-				   runbuf)
-		    (display-buffer runbuf)
-		    (y-or-n-p "Run commit command? "))))
+		  (setq runbuf (get-buffer-create
+				"*Patcher Commit Command*"))
+		  (erase-buffer runbuf)
+		  (insert-string (format "Command to run:\n\n%s" command)
+				 runbuf)
+		  (display-buffer runbuf)
+		  (y-or-n-p "Run commit command? ")))
 	;; Write out the log message, or "(none)"
 	(and (= (point-min) (point-max)) (insert "(none)"))
 	(write-region (point-min) (point-max) patcher-logmsg-file-name
 		      nil 'silent)
 	(patcher-with-progression "Committing changes"
-	  (patcher-call-process command buffer))
+	  (patcher-call-process command output-buffer))
 	;; Don't kill the log message buffer. This will be done after sending
 	;; the message -- i.e. when we are done with this project. We don't
 	;; kill the log message buffer now in case the user needs it later --
 	;; e.g. if the commit failed and needs to be redone (we try to detect
 	;; this, but we might not succeed in all cases.).
 	;; Try to see if the commit failed.
-	(with-current-buffer buffer
+	(with-current-buffer output-buffer
 	  (goto-char (point-min))
 	  (when (re-search-forward (patcher-project-option patcher-project
 				     :failed-command-regexp) nil t)
-	    (display-buffer buffer t)
-	    (patcher-error "\
+	    (display-buffer output-buffer t)
+	    (with-current-buffer log-buffer
+	      ;; make sure substitute-command-keys is run in the right buffer
+	      (patcher-error "\
 Error during commit.  Please fix the problem and type \
-\\[patcher-logmsg-commit] to try again.")))
+\\[patcher-logmsg-commit] to try again."))))
 	;; Otherwise, record the successful commit in the mail message.
 	;; #### Note: it is normal to protect the re-search-forward calls
 	;; against errors, because when the `fake mail' method is used,
@@ -1542,9 +1546,10 @@ Error during commit.  Please fix the problem and type \
 	    ))
 	;; Bury the log message (see above).  Remove the log message window
 	;; and display the output buffer.
-	(bury-buffer (current-buffer))
+	(bury-buffer log-buffer)
 	(set-window-configuration pre-commit-window-config)
-	(display-buffer buffer t))
+	(display-buffer output-buffer t))
+      (and runbuf (bury-buffer runbuf))
       )))
 
 (defun patcher-logmsg-init-message ()
@@ -2767,7 +2772,7 @@ See also the `mail-user-agent' variable."
 	 (warn "\
 Your mail user agent (%s) is not fully supported by Patcher.
 This is not critical: it onlly means that Patcher will not be
-able to perform some checkings before sending the message.
+able to perform some checks before sending the message.
 
 Please report this message to <didier@xemacs.org>."
 	       mail-user-agent
@@ -2916,7 +2921,7 @@ really send a mail, but just clean things up."
       (setq subject-prefix (patcher-substitute-name project subject-prefix))
       (setq extent (make-extent 0 (length subject-prefix) subject-prefix))
       (set-extent-properties extent
-	'(detachable nil duplicable t patcher-subject-prefix t)))
+	'(duplicable t patcher-subject-prefix t)))
     (setq subject (concat subject-prefix
 			  (and subject-prefix (> (length subject-prefix) 0)
 			       subject (> (length subject) 0)
@@ -3038,9 +3043,8 @@ overlap."
 						     default-file)
 				       nil default-file))))
 		       (read-shell-command
-			(if default-file (format "Files (%s): " default-file)
-			  "Files: ")
-			nil nil default-file))))))
+			"Files: "
+			default-file nil default-file))))))
      (list prj sbj fls current-prefix-arg)))
   (patcher-mail-1 project subject files (and (interactive-p) arg)))
 
