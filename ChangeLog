@@ -1,3 +1,7 @@
+2003-01-03  Rendhalver [Peter Brown]  <rendhalver@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.50 released.
+
 2002-12-17  Jerry James  <james@xemacs.org>
 
 	* Makefile (REQUIRES): Add rmail, tm, and apel due to transitive
