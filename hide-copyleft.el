@@ -115,7 +115,6 @@ with C-u \\[hide-copyleft-region]."
 		   (setq end (point)
 			 pair (car rest))))
 	    (setq rest (cdr rest)))
-	  (setq x pair)
 	  (or pair
 	      (if (interactive-p)
 		  (error "Couldn't find a CopyLeft to hide.")

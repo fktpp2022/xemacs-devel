@@ -1,3 +1,8 @@
+2001-05-21  Martin Buchholz  <martin@xemacs.org>
+
+	* hide-copyleft.el (hide-copyleft-region):
+	Remove (presumably) ancient debugging statement assigning to `x'.
+
 2001-05-22  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 2.5 is released.
