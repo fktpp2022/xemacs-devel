@@ -14,9 +14,8 @@
 @c This file is part of Patcher.
 
 @c Patcher is free software; you can redistribute it and/or modify
-@c it under the terms of the GNU General Public License as published by
-@c the Free Software Foundation; either version 2 of the License, or
-@c (at your option) any later version.
+@c it under the terms of the GNU General Public License version 2,
+@c as published by the Free Software Foundation.
 
 @c Patcher is distributed in the hope that it will be useful,
 @c but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -65,9 +64,11 @@ archive-based projects.
 
 Copyright @copyright{} @value{COPYRIGHT_DATE} Didier Verna.
 
-Permission is granted to make and distribute verbatim copies of this
-manual provided the copyright notice and this permission notice are
-preserved on all copies.
+Permission is granted to copy, distribute and/or modify this document
+under the terms of the GNU Free Documentation License Version 1.2, as
+published by the Free Software Foundation; with the Invariant Sections
+being just this one, no Front-Cover Texts, and no Back-Cover Texts. A
+copy of the license is included in the file @file{COPYING.DOC}.
 
 @ignore
 Permission is granted to process this file through TeX and print the
@@ -76,15 +77,6 @@ notice identical to this one except for the removal of this paragraph
 (this paragraph not being relevant to the printed manual).
 
 @end ignore
-Permission is granted to copy and distribute modified versions of this
-manual under the conditions for verbatim copying, provided that the
-entire resulting derived work is distributed under the terms of a
-permission notice identical to this one.
-
-Permission is granted to copy and distribute translations of this manual
-into another language, under the above conditions for modified versions,
-except that this permission notice may be stated in a translation
-approved by the Free Software Foundation.
 @end ifinfo
 
 
@@ -101,19 +93,11 @@ approved by the Free Software Foundation.
 @vskip 0pt plus 1filll
 Copyright @copyright{} @value{COPYRIGHT_DATE} Didier Verna.
 
-Permission is granted to make and distribute verbatim copies of this
-manual provided the copyright notice and this permission notice are
-preserved on all copies.
-
-Permission is granted to copy and distribute modified versions of this
-manual under the conditions for verbatim copying, provided that the
-entire resulting derived work is distributed under the terms of a
-permission notice identical to this one.
-
-Permission is granted to copy and distribute translations of this manual
-into another language, under the above conditions for modified versions,
-except that this permission notice may be stated in a translation
-approved by the Free Software Foundation.
+Permission is granted to copy, distribute and/or modify this document
+under the terms of the GNU Free Documentation License Version 1.2, as
+published by the Free Software Foundation; with the Invariant Sections
+being just this one, no Front-Cover Texts, and no Back-Cover Texts. A
+copy of the license is included in the file @file{COPYING.DOC}.
 @end titlepage
 
 
@@ -159,9 +143,8 @@ Patcher is developed by Didier Verna @email{didier@@xemacs.org}.
 @unnumbered Copying
 
 Patcher is free software; you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free
-Software Foundation; either version 2 of the License, or (at your
-option) any later version.
+the terms of the GNU General Public License version 2,
+as published by the Software Foundation.
 
 Patcher is distributed in the hope that it will be useful, but WITHOUT
 ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or

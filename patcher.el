@@ -13,9 +13,8 @@
 ;; This file is part of Patcher.
 
 ;; Patcher is free software; you can redistribute it and/or modify
-;; it under the terms of the GNU General Public License as published by
-;; the Free Software Foundation; either version 2 of the License, or
-;; (at your option) any later version.
+;; it under the terms of the GNU General Public License version 2,
+;; as published by the Free Software Foundation.
 
 ;; Patcher is distributed in the hope that it will be useful,
 ;; but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -41,7 +40,6 @@
 
 
 ;; Suggestions for further improvements:
-
 
 ;; #### Implement a default theme for XEmacs developpers / committers.
 
@@ -178,7 +176,7 @@
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
 (defconst patcher-prcs-major-version "version-3-5")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
-(defconst patcher-prcs-minor-version "1")
+(defconst patcher-prcs-minor-version "3")
 (defconst patcher-version
   (let ((level patcher-prcs-minor-version)
 	major minor status)
@@ -1926,7 +1924,8 @@ Error during diff.  Please fix the problem and type \
     (patcher-with-progression "Generating the ChangeLogs diff"
       (patcher-call-process
        (patcher-command patcher-project command
-			(patcher-files-string patcher-change-logs))
+			(mapcar #'patcher-file-relative-name
+				patcher-change-logs))
        buffer))
     (patcher-run-after-diff-hook buffer)
     (when (patcher-parse-region nil nil buffer)
@@ -2005,7 +2004,7 @@ Error during diff.  Please fix the problem and type \
 	  (patcher-delete-extent-and-region extent)
 	  (patcher-call-process
 	   (patcher-command patcher-project command
-			    (patcher-file-relative-name change-log)))
+			    (list (patcher-file-relative-name change-log))))
 	  (setq end (point-marker))
 	  (patcher-run-after-diff-hook (current-buffer) beg end)
 	  (setq extent (make-extent beg end))
@@ -2883,12 +2882,12 @@ really send a mail, but just clean things up."
   (setq patcher-project project)
   (let ((command-directory
 	 (patcher-project-option patcher-project :command-directory)))
+    (when files (setq files (split-string files)))
     (if command-directory
 	(let ((project-directory (patcher-project-directory project)))
 	  (setq command-directory
 		(expand-file-name command-directory project-directory))
 	  (cd command-directory)
-	  (when files (setq files (split-string files)))
 	  (setq patcher-sources
 		(if (not files)
 		    (list (patcher-file-relative-name
@@ -2902,6 +2901,7 @@ really send a mail, but just clean things up."
 	  )
       ;; else: (null command-directory)
       (cd (patcher-project-directory project))
+      (setq patcher-sources files)
       ))
   (setq patcher-diff-command (patcher-project-option project :diff-command))
   (let ((mail-prologue (patcher-project-option project :mail-prologue)))
