@@ -1,3 +1,10 @@
+2002-05-17  Adrian Aichner  <adrian@xemacs.org>
+
+	* Makefile (TEXI_FILES): New.
+	* Makefile (INFO_FILES): New.
+	* Makefile (html): New.
+	* patcher.el (patcher-default-gnus-group): Typo fix.
+
 2002-05-16  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 3.1 is released, with documentation !

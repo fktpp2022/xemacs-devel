@@ -616,7 +616,7 @@ This variable is used by all mail methods except the 'gnus one \(see
   "*Default Gnus group to use when sending a Patcher mail.
 This variable is used only in the 'gnus mail method \(see
 `patcher-default-mail-method').  The mail sending process will behave as if
-you had type `C-u a' in the group buffer on that Gnus group.  If not
+you had typed `C-u a' in the group buffer on that Gnus group.  If not
 defined, it is prompted for."
   :group 'patcher-default
   :type 'string)

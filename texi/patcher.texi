@@ -1878,7 +1878,7 @@ base project's directory.
 
 There are currently two main entry points for calling Patcher:
 
-@deffn{Interactive Command} patcher-mail (@var{project} @var{subject} [@var{arg}])
+@deffn {Interactive Command} patcher-mail (@var{project} @var{subject} [@var{arg}])
 Prepare a mail about a patch to apply on a project.
 
 @var{PROJECT} is the name of a Patcher project or permanent subproject.
@@ -1893,7 +1893,7 @@ etc), you have two alternatives, use the function
 @code{patcher-mail-subproject} instead.
 @end deffn
 
-@deffn{Interactive Command} patcher-mail-subproject (@var{project} @var{subject} @var{files} [@var{arg})
+@deffn {Interactive Command} patcher-mail-subproject (@var{project} @var{subject} @var{files} [@var{arg})
 Prepare a mail about a patch to apply on part of a (sub)project.
 
 @var{PROJECT} is the name of a project or a subproject.
@@ -1917,7 +1917,7 @@ of the diff command to use for this project.
 Patcher FakeMail mode is the major mode that drives the fake mail
 buffer. Nothing much to say about it.
 
-@deffn{Interactive Command} patcher-fakemail-send ()
+@deffn {Interactive Command} patcher-fakemail-send ()
 @kindex C-c C-c
 Bound to @samp{C-c C-c}.
 
@@ -1925,7 +1925,7 @@ Pretend to send a fake Patcher mail.
 Only perform the usual cleanup after real Patcher mails are sent.
 @end deffn
 
-@deffn{Interactive Command} patcher-version ()
+@deffn {Interactive Command} patcher-version ()
 @kindex C-c C-p v
 Bound to @samp{C-c C-p v}.
 
@@ -1989,7 +1989,7 @@ Patcher message.
 
 Patcher minor mode is the mode that drives Patcher in all mail buffers.
 
-@deffn{Interactive Command} patcher-generate-diff ([@var{arg}])
+@deffn {Interactive Command} patcher-generate-diff ([@var{arg}])
 @kindex C-c C-p d
 Bound to @samp{C-c C-p d}.
 
@@ -2001,14 +2001,14 @@ command used for this project.
 Note that this is not the way to specify files affected by this patch.
 @end deffn
 
-@deffn{Interactive Command} patcher-insert-change-logs
+@deffn {Interactive Command} patcher-insert-change-logs
 @kindex C-c C-p i
 Bound to @samp{C-c C-p i}.
 
 (Re)Insert ChangeLog entries in the current Patcher mail buffer.
 @end deffn
 
-@deffn{Interactive Command} patcher-commit-change ([@var{arg}])
+@deffn {Interactive Command} patcher-commit-change ([@var{arg}])
 @kindex C-c C-p c
 Bound to @samp{C-c C-p c}.
 
@@ -2021,7 +2021,7 @@ and ChangeLog files affected by the commit: they are computed
 automatically.
 @end deffn
 
-@deffn{Interactive Command} patcher-version ()
+@deffn {Interactive Command} patcher-version ()
 @kindex C-c C-p v
 Bound to @samp{C-c C-p v}.
 
@@ -2049,14 +2049,14 @@ Hooks to run after setting up Patcher minor mode.
 Patcher LogMsg mode is the mode that drives Patcher in log message
 buffers.
 
-@deffn{Interactive Command} patcher-logmsg-insert-subject
+@deffn {Interactive Command} patcher-logmsg-insert-subject
 @kindex C-c C-p s
 Bound to @samp{C-c C-p s}.
 
 Insert the Patcher mail subject into the current LogMsg buffer at point.
 @end deffn
 
-@deffn{Interactive Command} patcher-logmsg-insert-change-logs ([@var{arg}])
+@deffn {Interactive Command} patcher-logmsg-insert-change-logs ([@var{arg}])
 @kindex C-c C-p l
 Bound to @samp{C-c C-p l}.
 
@@ -2066,21 +2066,21 @@ When used interactively, use a prefix @var{ARG} to also insert the
 ChangeLogs separator string.
 @end deffn
 
-@deffn{Interactive Command} patcher-logmsg-insert-compressed-change-logs
+@deffn {Interactive Command} patcher-logmsg-insert-compressed-change-logs
 @kindex C-c C-p c
 Bound to @samp{C-c C-p c}.
 
 Insert compressed ChangeLog entries in the current Patcher LogMsg buffer.
 @end deffn
 
-@deffn{Interactive Command} patcher-logmsg-init-message
+@deffn {Interactive Command} patcher-logmsg-init-message
 @kindex C-c C-p i
 Bound to @samp{C-c C-p i}.
 
 (Re)Init the log message in the current Patcher LogMsg buffer.
 @end deffn
 
-@deffn{Interactive Command} patcher-logmsg-commit ([@var{arg}])
+@deffn {Interactive Command} patcher-logmsg-commit ([@var{arg}])
 @kindex C-c C-c
 Bound to @samp{C-c C-c}.
 
@@ -2090,7 +2090,7 @@ When called interactively, use a prefix @var{ARG} to override the commit
 command.
 @end deffn
 
-@deffn{Interactive Command} patcher-version ()
+@deffn {Interactive Command} patcher-version ()
 @kindex C-c C-p v
 Bound to @samp{C-c C-p v}.
 

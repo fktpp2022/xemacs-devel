@@ -1,0 +1,12 @@
+2002-05-17  Adrian Aichner  <adrian@xemacs.org>
+
+	* patcher.texi (Patcher Entry Points): Add space between @deffn
+	and {Interactive Command} for Texi2html to work right. Texinfo
+	documentation for deffn also shows the space.
+	* patcher.texi (Patcher FakeMail Mode): Ditto.
+	* patcher.texi (Patcher Minor Mode): Ditto.
+	* patcher.texi (Patcher LogMsg Mode): Ditto.
+
+2002-05-16  Adrian Aichner  <adrian@xemacs.org>
+
+	* Makefile: New file to handle documentation.
