@@ -24,13 +24,13 @@ AUTHOR_VERSION =
 MAINTAINER = XEmacs Development Team <xemacs-beta@xemacs.org>
 PACKAGE = xemacs-devel
 PKG_TYPE = single-file
-REQUIRES = xemacs-base ispell mail-lib
+REQUIRES = xemacs-base ispell mail-lib gnus
 CATEGORY = standard
 
 ELCS = bench.elc checkdoc.elc docref.elc eldoc.elc elp.elc eval-expr.elc \
 	find-func.elc find-gc.elc hide-copyleft.elc ielm.elc \
 	lisp-file-db.elc patcher.elc profile.elc pretty-print.elc \
-	reposition.elc trace.elc
+	reposition.elc trace.elc patch-keywords.elc
 
 include ../../XEmacs.rules
 

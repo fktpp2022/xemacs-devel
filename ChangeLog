@@ -1,3 +1,37 @@
+2002-02-22  Steve Youngs  <youngs@xemacs.org>
+
+	* package-info.in: Add patch-keywords.
+
+	* Makefile (REQUIRES): Add gnus for 'patch-keywords.el'.
+	(ELCS): Add patch-keywords.elc
+
+2002-01-18  Adrian Aichner  <adrian@xemacs.org>
+
+	* patch-keywords.el (patch-keywords-insert): Don't abbreviate
+	numeric keywords.
+
+2002-01-17  Steve Youngs  <youngs@xemacs.org>
+
+	* patch-keywords.el (patch-keywords): Update doc string.
+
+2002-01-16  Adrian Aichner  <adrian@xemacs.org>
+
+	* patch-keywords.el (patch-keywords): Use full release numbers.
+	(patch-keywords-insert): Use last digit of numeric keyword.
+
+2002-01-15  Adrian Aichner  <adrian@xemacs.org>
+
+	* patch-keywords.el: Typo fix.
+	(patch-keywords-message-beginning-of-line): Use
+	`patch-keywords-in-header-p' in older gnus-versions < 5.090004.
+	(patch-keywords-insert): Supply version	argument to
+	`gnus-continuum-version'.  It wasn't optional in gnus-versions 
+	< 5.090004. 
+
+2002-01-14  Steve Youngs  <youngs@xemacs.org>
+
+	* patch-keywords.el: New.
+
 2002-02-08  Simon Josefsson  <jas@extundo.com>
 
 	* elp.el: Change maintainer to XEmacs dev team exclusively.
