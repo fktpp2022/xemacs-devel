@@ -19,7 +19,7 @@
 
 # This XEmacs package contains independent single file lisp packages
 
-VERSION = 1.18
+VERSION = 1.19
 AUTHOR_VERSION =
 MAINTAINER = XEmacs Development Team <xemacs-beta@xemacs.org>
 PACKAGE = xemacs-devel
@@ -39,4 +39,4 @@ all:: $(ELCS) auto-autoloads.elc custom-load.elc
 
 srckit: srckit-std
 
-binkit: binkit-sourceonly
+binkit: binkit-common
