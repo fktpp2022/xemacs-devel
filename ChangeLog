@@ -1,3 +1,19 @@
+2003-02-13  Ben Wing  <ben@xemacs.org>
+
+	* profile.el:
+	* profile.el (profile-results):
+	* profile.el (combine-profiling-info):
+	* profile.el (Calls): New.
+
+	Deal with new info added -- total-timing, gc-usage,
+	total-gc-usage.  Improve `profile-results' so you can specifying
+	sorting by call-count \(one C-u) or GC usage (two C-u's). (####
+	Perhaps they should be reversed?) Compress and prettify the output
+	somewhat so everything fits and make sure we don't go past 79
+	columns.  Add a bit of explanatory info at the bottom to explain
+	the compressed headers. #### Perhaps I should set truncate-lines to
+	t.
+
 2003-01-07  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 3.4 is released.
