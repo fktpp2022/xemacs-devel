@@ -1,3 +1,7 @@
+2001-05-11  Steve Youngs  <youngs@xemacs.org>
+
+	* ibuffer.el: New.
+
 2001-05-07  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 2.2 is released.
