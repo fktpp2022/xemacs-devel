@@ -48,7 +48,11 @@
 ;; various copyrights I've run across.  Let me know if you find one on which
 ;; it fails.
 
-(defvar copylefts-to-hide
+(defgroup hide-copyleft nil
+  "Hide copyright prologs."
+  :group 'matching)
+
+(defcustom copylefts-to-hide
   ;; There are some extra backslashes in these strings to prevent this code
   ;; from matching the definition of this list as the copyright notice!
   '(;; GNU
@@ -81,20 +85,8 @@
     ("^%%BeginDocumentation" . "^%%EndDocumentation")
     )
   "An alist of pairs of regexps which delimit copyright notices to hide.
-The first one found is hidden, so order is significant.")
-
-(defgroup hide-copyleft nil
-  "Hide copyright prologs."
-  :group 'matching)
-
-(defcustom more-copylefts-to-hide nil
-  "Additional copylefts to hide.  See: `copylefts-to-hide'."
+The first one found is hidden, so order is significant."
   :group 'hide-copyleft
-  :set #'(lambda (var val)
-	   (prog1
-	       (setq-default var val)
-	     (setq copylefts-to-hide (append copylefts-to-hide
-					     val))))
   :type '(repeat (cons (regexp :tag "Top line")
 		       (regexp :tag "Bottom line"))))
 
