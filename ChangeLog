@@ -1,3 +1,9 @@
+2002-02-08  Simon Josefsson  <jas@extundo.com>
+
+	* elp.el: Change maintainer to XEmacs dev team exclusively.
+	Replace GNU Emacs with XEmacs in the license text.  Add note about
+	sync status.
+
 2002-01-13  Steve Youngs  <youngs@xemacs.org>
 
 	* package-info.in (provides): Update to include all provides.
