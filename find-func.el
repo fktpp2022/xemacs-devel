@@ -6,8 +6,8 @@
 ;; Maintainer: petersen@kurims.kyoto-u.ac.jp
 ;; Keywords: emacs-lisp, functions
 ;; Created: 97/07/25
-;; URL: <http://www.kurims.kyoto-u.ac.jp/~petersen/emacs-lisp/>
-;; Version: 0.20
+;; URL: <http://www.kurims.kyoto-u.ac.jp/~petersen/xemacs/>
+;; Version: 0.21
 
 ;; $Id$
 
@@ -25,7 +25,7 @@
 
 ;; You should have received a copy of the GNU General Public License
 ;; along with XEmacs; see the file COPYING.  If not, write to the 
-;; Free Software Foundation, 59 Temple Place - Suite 330,
+;; Free Software Foundation, Inc., 59 Temple Place - Suite 330,
 ;; Boston, MA 02111-1307, USA.
 
 ;;; Commentary:
@@ -38,44 +38,42 @@
 ;;
 ;; ;;; find-func
 ;; (load "find-func")
-;; (global-set-key [(control ?c) ?f] 'find-function)
-;; (global-set-key [(control ?c) ?4 ?f] 'find-function-other-window)
-;; (global-set-key [(control ?c) ?5 ?f] 'find-function-other-frame)
-;; (global-set-key [(control ?c) ?k] 'find-function-on-key)
-;; (global-set-key [(control ?c) ?v] 'find-variable)
-;; (global-set-key [(control ?c) ?4 ?v] 'find-variable-other-window)
-;; (global-set-key [(control ?c) ?5 ?v] 'find-variable-other-frame)
 ;;
-;; and away you go!  It does pretty much what you would expect,
-;; putting the cursor at the definition of the function or variable at
-;; point.
+;; and away you go!  The default given keybindings as the ones
+;; protected by autoload cookies at the bottom of this file.  It does
+;; pretty much what you would expect, putting the cursor at the
+;; definition of the function or variable at point.
 ;;
-;; In XEmacs the source file of all loaded Lisp function and variable
-;; definitions is now recorded in `load-history'.  So in XEmacs all
-;; non-primitive functions and variables can be found.  Unfortunately
-;; in Emacs, only loaded function can be found.  It would be nice if
-;; the location of primitive functions in the C code was also
-;; recorded!
+;; In XEmacs the source filename of every dumped or loaded Lisp symbol
+;; definition is now recorded in `load-history'.  So in XEmacs all
+;; non-primitive functions and variables can be found in principle.
+;; (I say "in principle" since the system is not perfect.  For example
+;; although it is unusual it can happen that say a variable and
+;; function of the same name are defined defined in different files,
+;; which may lead to incorrect results.)  Unfortunately in Emacs, only
+;; symbols loaded from startup can be found.  It would be nice if the
+;; location of primitive functions in the C code was also recorded!
 
 ;; The code started out from `describe-function', `describe-key'
 ;; ("help.el") and `fff-find-loaded-emacs-lisp-function' (Noah Friedman's
 ;; "fff.el").
 
-;;; To do:
+;;; Problems:
 ;;
-;; o improve handling of advice'd functions? (at the moment it goes to
-;; the advice, not the actual definition)
+;; o `find-function-other-{frame,window}' is not quite right when the
+;; function is in the current buffer (an XEmacs bug?).
 ;;
-;; o `find-function-other-frame' is not quite right when the function
-;; is in the current buffer.
-;;
+
 ;;;; Code:
 
-(defgroup find-function nil
-  "Find the definition of the Emacs Lisp function near point."
-  :group 'lisp)
+(require 'loadhist)
 
 ;;; User variables:
+
+(defgroup find-function nil
+  "Finds the definition of the Emacs Lisp symbol near point."
+;;   :prefix "find-function"
+  :group 'lisp)
 
 ;; (defcustom find-function-method-function 'switch-to-buffer-other-window 
 ;;   "The default function used to display the buffer of the definition.
@@ -115,13 +113,21 @@ Please send improvements and fixes to the maintainer."
 
 If this variable is `nil' then find-function searches `load-path' by
 default."
-  :type '(choice (const :tag "Use `load-path'" nil)
-		 (repeat :tag "Directories"
-			 :menu-tag "List"
-			 :value ("")
-			 directory))
+  :type '(repeat directory)
   :group 'find-function)
 
+(defcustom find-function-recenter-line 1
+  "The window line-number from which to start displaying a symbol definition.
+A value of nil implies center the beginning of the definition.
+See the function `center-to-window-line' for more information, and
+`find-function' and `find-variable'."
+  :group 'find-function)
+
+(defcustom find-function-after-hook nil
+  "Hook run after finding symbol definition.
+
+See the functions `find-function' and `find-variable'."
+  :group 'find-function)
 
 ;;; Functions:
 
@@ -136,10 +142,10 @@ If VARIABLE-P is nil, `find-function-regexp' is used, otherwise
   (let* ((path find-function-source-path)
 	 (filename (if (file-exists-p library)
 		       library
+		     ;; use `file-name-sans-extension' here? (if it gets fixed)
 		     (if (string-match "\\(\\.el\\)\\'" library)
 			 (setq library (substring library 0
-						  (match-beginning
-						   1))))
+						  (match-beginning 1))))
 		     (or (locate-library (concat library ".el") t path)
 			 (locate-library library t path)))))
     (if (not filename)
@@ -149,7 +155,7 @@ If VARIABLE-P is nil, `find-function-regexp' is used, otherwise
 	(let ((regexp (format (if variable-p
 				  find-variable-regexp
 				find-function-regexp)
-			      symbol))
+			      (regexp-quote (symbol-name symbol))))
 	      (syn-table (syntax-table)))
 	  (unwind-protect
 	      (progn
@@ -159,24 +165,26 @@ If VARIABLE-P is nil, `find-function-regexp' is used, otherwise
 		    (progn
 		      (beginning-of-line)
 		      (cons (current-buffer) (point)))
-		  (error "Cannot find definition of `%s'" symbol)))
+		  (error "Cannot find definition of `%s' in library \"%s\"" 
+			 symbol library)))
 	    (set-syntax-table syn-table)))))))
 
 (defun find-function-noselect (function)
-  "Returns a pair `(buffer . point)' pointing to the definition of FUNCTION.
+  "Returns a pair (BUFFER . POINT) pointing to the definition of FUNCTION.
 
 Finds the Emacs Lisp library containing the definition of FUNCTION
 in a buffer and the point of the definition.  The buffer is
 not selected.
 
-The library where FUNCTION is defined is searched for in
-`find-function-source-path', if non `nil', otherwise in `load-path'."
+If the file where FUNCTION is defined is not known, then it is
+searched for in `find-function-source-path' if non `nil', otherwise
+in `load-path'."
   (if (not function)
       (error "You didn't specify a function"))
   (and (subrp (symbol-function function))
        (error "%s is a primitive function" function))
   (let ((def (symbol-function function))
-	library aliases)
+	aliases)
     (while (symbolp def)
       (or (eq def function)
 	  (if aliases
@@ -192,13 +200,15 @@ The library where FUNCTION is defined is searched for in
     (let ((library
 	   (cond ((eq (car-safe def) 'autoload)
 		  (nth 1 def))
-		 ((describe-symbol-find-file function))
-		 ((compiled-function-p def)
-		  (substring (compiled-function-annotation def) 0 -4))
-		 ((eq 'macro (car-safe def))
-		  (and (compiled-function-p (cdr def))
-		       (substring (compiled-function-annotation (cdr def))
-				  0 -4))))))
+		 ((symbol-file function))
+		 ((fboundp 'compiled-function-annotation)
+		  (cond ((compiled-function-p def)
+			 (file-name-sans-extension
+			  (compiled-function-annotation def)))
+			((eq 'macro (car-safe def))
+			 (and (compiled-function-p (cdr def))
+			      (file-name-sans-extension
+			       (compiled-function-annotation (cdr def))))))))))
       (find-function-search-for-symbol function nil library))))
 
 (defun find-function-read (&optional variable-p)
@@ -213,23 +223,29 @@ a variable is asked for, with the default coming from
 			 'function-at-point)))
 	(enable-recursive-minibuffers t)
 	val)
-    (setq val (completing-read
-	       (concat "Find "
-		       (if variable-p
-			   "variable"
-			 "function")
-		       (if symb
-			   (format " (default %s)" symb))
-		       ": ")
-	       obarray (if variable-p 'boundp 'fboundp)
-	       t nil 'function-history))
+    (setq val (if variable-p
+		  (completing-read
+		   (concat "Find variable"
+			   (if symb
+			       (format " (default %s)" symb))
+			   ": ")
+		   obarray 'boundp t nil 'variable-history)
+		(completing-read
+		 (concat "Find function"
+			 (if symb
+			     (format " (default %s)" symb))
+			 ": ")
+		 obarray 'fboundp t nil 'function-history)))
     (list (if (equal val "")
-	      symb (intern val)))))
+	      symb
+	    (intern val)))))
 
 (defun find-function-do-it (symbol variable-p switch-fn)
   "Find Emacs Lisp SYMBOL in a buffer and display it with SWITCH-FN.
 If VARIABLE-P is nil, a function definition is searched for, otherwise 
-a variable definition is searched for.
+a variable definition is searched for.  The start of a definition is
+centered according to the variable `find-function-recenter-line'.
+See also `find-function-after-hook'.
 
 Point is saved in the buffer if it is one of the current buffers."
   (let ((orig-point (point))
@@ -243,7 +259,8 @@ Point is saved in the buffer if it is one of the current buffers."
       (when (memq (car buffer-point) orig-buffers)
 	(push-mark orig-point))
       (goto-char (cdr buffer-point))
-      (recenter 0))))
+      (recenter find-function-recenter-line)
+      (run-hooks find-function-after-hook))))
 
 ;;;###autoload
 (defun find-function (function)
@@ -255,7 +272,8 @@ places point before the definition.  Point is saved in the buffer if
 it is one of the current buffers.
 
 The library where FUNCTION is defined is searched for in
-`find-function-source-path', if non `nil', otherwise in `load-path'."
+`find-function-source-path', if non `nil', otherwise in `load-path'.
+See also `find-function-recenter-line' and `find-function-after-hook'."
   (interactive (find-function-read))
   (find-function-do-it function nil 'switch-to-buffer))
 
@@ -263,13 +281,7 @@ The library where FUNCTION is defined is searched for in
 (defun find-function-other-window (function)
   "Find the definition of the function near point in the other window.
 
-Finds the Emacs Lisp library containing the definition of the function
-near point (selected by `function-at-point') in a buffer and
-places point before the definition.  Point is saved in the buffer if
-it is one of the current buffers.
-
-The library where FUNCTION is defined is searched for in
-`find-function-source-path', if non `nil', otherwise in `load-path'."
+See `find-function' for more details."
   (interactive (find-function-read))
   (find-function-do-it function nil 'switch-to-buffer-other-window))
 
@@ -277,13 +289,7 @@ The library where FUNCTION is defined is searched for in
 (defun find-function-other-frame (function)
   "Find the definition of the function near point in the another frame.
 
-Finds the Emacs Lisp library containing the definition of the function
-near point (selected by `function-at-point') in a buffer and
-places point before the definition.  Point is saved in the buffer if
-it is one of the current buffers.
-
-The library where FUNCTION is defined is searched for in
-`find-function-source-path', if non `nil', otherwise in `load-path'."
+See `find-function' for more details."
   (interactive (find-function-read))
   (find-function-do-it function nil 'switch-to-buffer-other-frame))
 
@@ -300,8 +306,8 @@ The library where VARIABLE is defined is searched for in
       (error "You didn't specify a variable"))
   (and (built-in-variable-type variable)
        (error "%s is a primitive variable" variable))
-    (let ((library (describe-symbol-find-file variable)))
-      (find-function-search-for-symbol variable 'variable library)))
+  (let ((library (symbol-file variable)))
+    (find-function-search-for-symbol variable 'variable library)))
 
 ;;;###autoload
 (defun find-variable (variable)
@@ -313,7 +319,8 @@ places point before the definition.  Point is saved in the buffer if
 it is one of the current buffers.
 
 The library where VARIABLE is defined is searched for in
-`find-function-source-path', if non `nil', otherwise in `load-path'."
+`find-function-source-path', if non `nil', otherwise in `load-path'.
+See also `find-function-recenter-line' and `find-function-after-hook'."
   (interactive (find-function-read 'variable))
   (find-function-do-it variable t 'switch-to-buffer))
 
@@ -321,13 +328,7 @@ The library where VARIABLE is defined is searched for in
 (defun find-variable-other-window (variable)
   "Find the definition of the variable near point in the other window.
 
-Finds the Emacs Lisp library containing the definition of the variable
-near point (selected by `variable-at-point') in a buffer and
-places point before the definition.  Point is saved in the buffer if
-it is one of the current buffers.
-
-The library where VARIABLE is defined is searched for in
-`find-function-source-path', if non `nil', otherwise in `load-path'."
+See `find-variable' for more details."
   (interactive (find-function-read 'variable))
   (find-function-do-it variable t 'switch-to-buffer-other-window))
 
@@ -335,13 +336,7 @@ The library where VARIABLE is defined is searched for in
 (defun find-variable-other-frame (variable)
   "Find the definition of the variable near point in the another frame.
 
-Finds the Emacs Lisp library containing the definition of the variable
-near point (selected by `variable-at-point') in a buffer and
-places point before the definition.  Point is saved in the buffer if
-it is one of the current buffers.
-
-The library where VARIABLE is defined is searched for in
-`find-function-source-path', if non `nil', otherwise in `load-path'."
+See `find-variable' for more details."
   (interactive (find-function-read 'variable))
   (find-function-do-it variable t 'switch-to-buffer-other-frame))
 
@@ -350,11 +345,12 @@ The library where VARIABLE is defined is searched for in
   "Find the function that KEY invokes.  KEY is a string.
 Point is saved if FUNCTION is in the current buffer."
   (interactive "kFind function on key: ")
-  (let ((defn (key-or-menu-binding key)))
+  (let ((defn (key-or-menu-binding key))
+	(key-desc (key-description key)))
     (if (or (null defn) (integerp defn))
-        (message "%s is undefined" (key-description key))
-      (if (and (consp defn) (not (eq 'lambda (car-safe defn))))
-	  (message "runs %s" (prin1-to-string defn))
+        (message "%s is unbound" key-desc)
+      (if (consp defn)
+	  (message "%s runs %s" key-desc (prin1-to-string defn))
 	(find-function-other-window defn)))))
 
 ;;;###autoload
@@ -382,4 +378,5 @@ Point is saved if FUNCTION is in the current buffer."
 ;;;###autoload(define-key ctl-x-5-map "V" 'find-variable-other-frame)
 
 (provide 'find-func)
+
 ;;; find-func.el ends here

@@ -1,3 +1,39 @@
+1998-06-15  Jens-Ulrik Petersen  <petersen@kurims.kyoto-u.ac.jp>
+
+	* find-func.el: Version 0.21 released.
+	Improvements to the preamble.  Require "loadhist".
+	(find-function-source-path): Simplified the custom type.
+	(find-function-recenter-line): New variable to control center of
+	definition.
+	(find-function-after-hook): New variable.
+	(find-function-search-for-symbol): `regexp-quote' the symbol name: 
+	needed to find-function `mapcar*' for example.  [Patch from Hrvoje
+	Niksic <hniksic@srce.hr>]
+	(find-function-search-for-symbol): Include library name in error
+	message when symbol can't be found.
+	(find-function-noselect): Improved docstring.  Don't include
+	`library' in let [Thanks to Bob Weiner <weiner@altrasoft.com>].
+	Use `symbol-file' instead of `describe-symbol-find-file'.  Protect
+	`compiled-function-annotation' call and keep it for older
+	XEmacsen.  Use `file-name-sans-extension' for compiled functions.
+	(find-function-read): Separate `completing-read' calls for
+	variables and functions, and use `variable-history'.
+	(find-function-do-it): Mention new `find-function-recenter-line'
+	and `find-function-after-hook' in docstring.  Use them.
+	(find-function): Mention `find-function-recenter-line' and
+	`find-function-after-hook' in docstring.
+	(find-function-other-window): Remove most of docstring and add
+	reference to `find-function' instead.
+	(find-function-other-frame): Ditto.
+	(find-variable-noselect): Use `symbol-file' instead of
+	`describe-symbol-find-file'.
+	(find-variable): Mention `find-function-recenter-line' and
+	`find-function-after-hook' in docstring.
+	(find-variable-other-window): Remove most of docstring and add
+	reference to `find-variable' instead.
+	(find-variable-other-frame): Ditto.
+	(find-function-on-key): Simplified.
+
 1998-04-20  Karl M. Hegbloom  <karlheg@bittersweet.inetarena.com>
 
 	* hide-copyleft.el (more-copylefts-to-hide): Added defcustom.
