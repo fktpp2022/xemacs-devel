@@ -19,7 +19,7 @@
 
 # This XEmacs package contains independent single file lisp packages
 
-VERSION = 1.16
+VERSION = 1.17
 AUTHOR_VERSION =
 MAINTAINER = XEmacs Development Team <xemacs-beta@xemacs.org>
 PACKAGE = xemacs-devel
@@ -27,8 +27,8 @@ PKG_TYPE = single-file
 REQUIRES = xemacs-base
 CATEGORY = libs
 
-ELCS = bench.elc docref.elc eldoc.elc elp.elc find-func.elc find-gc.elc \
-	hide-copyleft.elc ielm.elc lisp-file-db.elc profile.elc \
+ELCS = bench.elc docref.elc eldoc.elc elp.elc eval-expr.elc find-func.elc \
+	find-gc.elc hide-copyleft.elc ielm.elc lisp-file-db.elc profile.elc \
 	pretty-print.elc regexp-opt.elc reposition.elc trace.elc
 
 include ../../XEmacs.rules
