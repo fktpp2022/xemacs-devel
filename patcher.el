@@ -19,7 +19,7 @@
 
 ;; Patcher is distributed in the hope that it will be useful,
 ;; but WITHOUT ANY WARRANTY; without even the implied warranty of
-;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 ;; GNU General Public License for more details.
 
 ;; You should have received a copy of the GNU General Public License
@@ -42,6 +42,18 @@
 
 ;; Suggestions for further improvements:
 
+
+;; #### Implement a default theme for XEmacs developpers / committers.
+
+;; #### Investigate on the notion of adding new files (it's different across
+;; RCSes).
+
+;; #### If the user answers `no' to the confirm commit question, it should be
+;; possible to edit manually the computed commit command.
+
+;; #### The subject-related strings could benefit from almost all %
+;; constructs.
+
 ;; #### Provide a way to attach patches instead of inserting them as plain
 ;; text.
 
@@ -61,7 +73,7 @@
 ;; different one if the user don't want to start Gnus.
 ;;
 ;; #### Consider doing a better job of handling overlapping patcher
-;; instances.  e.g. use a different extent property for each instance,
+;; instances. e.g. use a different extent property for each instance,
 ;; and keep a usage count for the ChangeLog files so that they're only
 ;; killed when no instance uses them any more.
 ;;
@@ -73,40 +85,48 @@
 ;;
 ;; #### Have a control window to clarify the progress of everything.
 ;; Make it perhaps a small buffer, above the mail message/ChangeLog
-;; buffer.  It shows what steps have been completed, what haven't, and
-;; what to do.  It should have buttons in it for the various actions.
+;; buffer. It shows what steps have been completed, what haven't, and
+;; what to do. It should have buttons in it for the various actions.
 ;; One button is for include-changelogs, one for commit, one for send
-;; the mail, and one for execute the commit.  These should be enabled
-;; or grayed out appropriately.  It should also have buttons that show
+;; the mail, and one for execute the commit. These should be enabled
+;; or grayed out appropriately. It should also have buttons that show
 ;; the associated changelogs; clicking on a button puts that changelog
-;; buffer in the main window below the control window.  By each
+;; buffer in the main window below the control window. By each
 ;; changelog button should be an indication of whether the changelog
-;; has been modified so far.  The control window should stay around as
+;; has been modified so far. The control window should stay around as
 ;; much as it can during the whole process (e.g. use
 ;; set-buffer-dedicated-p or something), so that it's always there to
-;; drive the whole process.  One corollary is that you don't actually
+;; drive the whole process. One corollary is that you don't actually
 ;; have to switch to the mail buffer to (e.g.) execute
 ;; include-changelogs -- you just click on the control window, and it
-;; does it automatically.  also, when you execute include-changelogs,
+;; does it automatically. also, when you execute include-changelogs,
 ;; it can issue a warning if not all changelogs have been visited, and
-;; prompt you to make sure you want to continue.  Similarly, you can
+;; prompt you to make sure you want to continue. Similarly, you can
 ;; run include-changelogs more than once even if it succeeded the
 ;; first time (e.g. for some reason you didn't like the result and
-;; deleted it), but it will prompt "are you sure?".  there could also
+;; deleted it), but it will prompt "are you sure?". There could also
 ;; be an "undo include-changelogs", if you make a mistake after doing
 ;; include-changelogs and realize you want to go back and fix the
 ;; problem and do include-changelogs again.
 
 
+
+;; Internal notes:
+
+;; - See why the ChangeLogs are represented in absolute path.
+
+
+
 ;; Thanks to these people for their suggestions, testing and contributions:
 
-;; Ben Wing            <ben@xemacs.org>,
 ;; Adrian Aichner      <adrian@xemacs.org>,
-;; Steve Youngs        <youngs@xemacs.org>,
-;; Stephen J. Turnbull <stephen@xemacs.org>
-;; Norbert Koch        <nk@viteno.net>
-;; Malcolm Purvis      <malcolmpurvis@optushome.com.au>
+;; Ben Wing            <ben@xemacs.org>,
 ;; Karl Pflasterer     <sigurd@12move.de>
+;; Malcolm Purvis      <malcolmpurvis@optushome.com.au>
+;; Norbert Koch        <nk@viteno.net>
+;; Raphael Poss        <poss_r@epita.fr>
+;; Stephen J. Turnbull <stephen@xemacs.org>
+;; Steve Youngs        <youngs@xemacs.org>,
 
 
 ;;; Code:
@@ -127,7 +147,7 @@
     (setq symbol (eval symbol))
     (if (not (consp symbol))
 	(setq symbol (list symbol)))
-    ;; Another hack.  This works because the autoload environment is
+    ;; Another hack. This works because the autoload environment is
     ;; currently used ONLY to suppress warnings, and the actual
     ;; autoload definition is not used. (NOTE: With this definition,
     ;; we will get spurious "multiple autoloads for %s" warnings if we
@@ -156,9 +176,9 @@
 ;; ===========================================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-3-4")
+(defconst patcher-prcs-major-version "version-3-5")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
-(defconst patcher-prcs-minor-version "2")
+(defconst patcher-prcs-minor-version "1")
 (defconst patcher-version
   (let ((level patcher-prcs-minor-version)
 	major minor status)
@@ -182,6 +202,879 @@
   (interactive)
   (message "Patcher version %s" patcher-version))
 
+
+
+;; ===========================================================================
+;; General utilities
+;; ===========================================================================
+
+(defsubst patcher-error (msg &rest args)
+  ;; Like `patcher-message, but triggers a Patcher error instead.
+  (error (substitute-command-keys (apply 'format msg args))))
+
+(defsubst patcher-message (msg &rest args)
+  ;; Print a message, letting XEmacs time to display it. Also, handle command
+  ;; substitution.
+  (message (substitute-command-keys (apply 'format msg args)))
+  (sit-for 0))
+
+(defmacro patcher-with-progression (msg &rest body)
+  ;; wrap BODY in "msg..." / "msg...done" messages.
+  ;; Return the value of BODY execution.
+  `(prog2
+       (patcher-message (concat ,msg "... please wait."))
+       (progn ,@body)
+     (patcher-message (concat ,msg "... done."))))
+(put 'patcher-with-progression 'lisp-indent-function 1)
+
+
+(defsubst patcher-file-relative-name (file &optional dir raw)
+  ;; Construct a filename from FILE relative to DIR (default directory if not
+  ;; given). Unless RAW is given, force unix syntax
+  (let ((directory-sep-char (if raw directory-sep-char ?/)))
+    (or dir (setq dir default-directory))
+    (file-relative-name (expand-file-name file (expand-file-name dir))
+			(expand-file-name dir))
+    ))
+
+(defsubst patcher-files-string (files)
+  ;; Convert FILES (a list of file names) to a string of relative file names.
+  ;; Unless RAW is given, force unix syntax.
+  (mapconcat 'patcher-file-relative-name  files " "))
+
+(defun patcher-files-buffers (files &optional find)
+  ;; Find a buffer visiting each file in FILES, and return a list of
+  ;; corresponding buffers. Skip files that are not visited, unless optional
+  ;; argument FIND is non nil. In that case, visit the file.
+  (let (buffer buffers)
+    (dolist (file files buffers)
+      (setq buffer (or (get-file-buffer file)
+		       (and find (find-file-noselect file))))
+      (when buffer (push buffer buffers)))
+    ))
+
+(defun patcher-save-buffers (buffers)
+  ;; Offer to save some buffers.
+  ;; #### FIXME: this should be a standard function somewhere.
+  (map-y-or-n-p
+   (lambda (buffer)
+     (and (buffer-modified-p buffer)
+	  (not (buffer-base-buffer buffer))
+	  (buffer-file-name buffer)
+	  (format "Save file %s? "
+		  (buffer-file-name buffer))))
+   (lambda (buffer)
+     (save-excursion
+       (set-buffer buffer)
+       (condition-case ()
+	   (save-buffer)
+	 (error nil))))
+   buffers
+   '("buffer" "buffers" "save")))
+
+
+
+;; ===========================================================================
+;; Projects description
+;; ===========================================================================
+
+(defgroup patcher nil
+  "Automatic archive-base project maintenance.")
+
+(defgroup patcher-default nil
+  "Default settings for Patcher project options."
+  :group 'patcher)
+
+(defcustom patcher-default-name nil
+  "*Default name for Patcher projects.
+
+This project option (a string) exists to let you define different Patcher
+projects (hence with different names) sharing a common name for the
+underlying diff and commit commands.  If set, it will be used rather than
+the real project's name."
+  :group 'patcher-default
+  :type '(choice (const :tag "Patcher name" nil)
+		 (string :tag "Other name")))
+
+(defcustom patcher-default-mail-method 'compose-mail
+  "*Default method used by Patcher to prepare a mail.
+
+Currently, there are four built-in methods: 'compose-mail \(the default),
+'sendmail, 'message, 'gnus and 'fake.  Please refer to the corresponding
+`patcher-mail-*' function for a description of each method.
+
+You can also define your own method, say `foo'.  In that case, you *must*
+provide a function named `patcher-mail-foo' which takes two arguments: a
+project descriptor and a string containing the subject of the message.
+This function must prepare a mail buffer.  If you want to do this, please
+see how it's done for the built-in methods."
+  :group 'patcher-default
+  :type '(radio (const compose-mail)
+		(const sendmail)
+		(const message)
+		(const gnus)
+		(const fake)
+		(symbol :tag "other")))
+
+(defcustom patcher-default-subject-prefix "[PATCH]"
+  "*Default prefix for the subject of Patcher mails.
+
+The following string transformations are performed:
+- %n: the value of the :name project option if set, or the project's name
+      in the Patcher sense.
+- %N: the project's name in the Patcher sense.
+
+A space will be inserted between the prefix and the rest of the subject,
+as appropriate.  This part of the subject is never prompted for.  See
+also `patcher-default-subject' and
+`patcher-default-subject-committed-prefix'."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-subject-committed-prefix "[COMMIT]"
+  "*Default prefix for the subject of Patcher mails.
+
+Same as `patcher-default-subject-prefix', but for committed patches. If nil,
+keep the normal subject prefix."
+  :group 'patcher-default
+  :type '(choice (const :tag "Don't change" nil)
+		 string))
+
+(defcustom patcher-default-subject ""
+  "*Default subject for Patcher mails.
+
+The following string transformations are performed:
+- %n: the value of the :name project option if set, or the project's name
+      in the Patcher sense.
+- %N: the project's name in the Patcher sense.
+
+Please note that this is used *only* to provide a default value for prompted
+subjects.  Subjects are *always* prompted for.
+
+See also `patcher-default-subject-prefix' and
+`patcher-default-subject-committed-prefix', which are not subject to
+prompting."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-mail-prologue ""
+  "*Default string to insert at the beginning of every Patcher mail."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-change-logs-updating 'automatic
+  "*Controls the way ChangeLog fields are updated.
+
+Possible values and their meaning are:
+- 'automatic: \(the default) Patcher generates ChangeLog skeletons
+   automatically based on the created diff (you then have to fill up the
+   entries as needed).
+- 'manual: you are supposed to have updated the ChangeLog files by hand,
+   prior to calling Patcher.
+-  nil: you don't do ChangeLogs at all."
+  :group 'patcher-default
+  :type '(radio (const :tag "Automatic" automatic)
+		(const :tag "Manual" manual)
+		(const :tag "None" nil)))
+
+(defcustom patcher-default-change-logs-user-name nil
+  "*User full name for generated ChangeLog entries.
+
+If nil, let `patch-to-change-log' decide what to use.
+Otherwise, it should be a string."
+  :group 'patcher-default
+  :type '(choice (const :tag "Default" nil)
+		 (string :tag "Other name")))
+
+(defcustom patcher-default-change-logs-user-mail nil
+  "*User mail address for generated ChangeLog entries.
+
+If nil, let `patch-to-change-log' decide what to use.
+Otherwise, it should be a string."
+  :group 'patcher-default
+  :type '(choice (const :tag "Default" nil)
+		 (string :tag "Other mail")))
+
+(defcustom patcher-default-change-logs-appearance 'verbatim
+  "*Controls the appearance of ChangeLog entries in Patcher mails.
+
+The values currently supported are:
+- 'verbatim \(the default): ChangeLog entries appear simply as text above
+   the patch.  A short line mentioning the ChangeLog file they belong to
+   is added when necessary.
+- 'packed: ChangeLog files are diff'ed, but the output is packed above the
+   rest of the patch.
+- 'patch: ChangeLog files are diff'ed, and the output appears as part of
+   the patch itself.
+-  nil: ChangeLog entries don't appear at all.
+
+See also the `patcher-default-change-logs-diff-command' user option."
+  :group 'patcher-default
+  :type '(radio (const :tag "Verbatim" verbatim)
+		(const :tag "Diff, packed together" packed)
+		(const :tag "Diff, part of the patch" patch)
+		(const :tag "Don't appear in message" nil)))
+
+(defcustom patcher-default-change-logs-prologue "%f addition:"
+  "*Default string to insert just before ChangeLogs in every Patcher mail.
+
+This applies when ChangeLog additions appear verbatim in the message.
+A %f occurring in this string will be replaced with the ChangeLog file name
+(relative to the project's directory)."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-diff-prologue-function
+  'patcher-default-diff-prologue
+  "*Function used to insert a prologue before each diff output.
+
+Insertion must occur at current point in current buffer.
+This function should take one argument indicating the kind of diff:
+- a value of 'sources indicates a source diff only,
+- a value of 'change-logs indicates a ChangeLog diff only,
+- a value of 'mixed indicates a diff on both source and ChangeLog files.
+
+The following variables are bound (when appropriate) when this function
+is executed:
+- `name': the name of the current Patcher project,
+- `source-diff': the command used to create a source diff,
+- `change-log-diff': the command used to create a ChangeLog diff,
+- `source-files': sources files affected by the current patch,
+- `change-log-files': ChangeLog files affected by the current patch.
+
+In the case of a 'mixed diff, a nil value for `change-log-diff' indicates
+that the same command was used for both the source and ChangeLog files."
+  :group 'patcher-default
+  :type '(choice (const :tag "Default" patcher-default-diff-prologue)
+		 (const :tag "None" nil)
+		 (symbol :tag "Other")))
+
+(defcustom patcher-default-command-directory nil
+  "*Default command directory for Patcher projects.
+
+This directory (a string) can be relative to the project's directory.
+All diff and commit commands are executed from this directory if set.
+Otherwise, the project's directory is used."
+  :group 'patcher-default
+  :type  '(choice (const :tag "Same directory" nil)
+		  (string :tag "Other directory")))
+
+
+(defcustom patcher-default-pre-command ""
+  "*Default string to prefix patcher commands with.
+
+This is where you would put things like \"runsocks\"."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-diff-command "cvs -q diff -u %f"
+  "*Default method used by Patcher to generate a patch.
+
+The following string transformations are performed:
+- %n: the value of the :name project option if set, or the project's name
+      in the Patcher sense.
+- %N: the project's name in the Patcher sense.
+- %f: the files affected by the patch.  These files can be specified by
+      using `patcher-mail-subproject' instead of `patcher-mail' to prepare
+      the patch.  Otherwise, the %f will simply be removed."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-after-diff-hook nil
+  "*Hook run on the output of a Patcher diff comand.
+
+The functions in this hook should operate on the current buffer and take
+two optional arguments limiting the processing to a buffer region
+(in the absence of arguments, the whole buffer should be processed).
+
+When each function in this hook is run, the point is placed at the
+beginning of the region, and the buffer excursion is saved for you.
+
+There is a special built-in function named `patcher-prcs-diff-convert'
+that can be used in this hook in order to convert a PRCS diff output to
+a traditional one."
+  :group 'patcher-default
+  :type 'hook)
+
+(defcustom patcher-default-diff-line-filter "\\? .*"
+  "*Default line filter to pass Patcher diffs through.
+
+When inserting a diff in Patcher mails, lines matching this regexp will
+be excluded.
+
+Note: the regexp must match the whole line.  Don't add beginning and end
+of line markers to it, Patcher will do this for you.
+
+By default, local files unknown to CVS are filtered out."
+  :group 'patcher-default
+  :type 'regexp)
+
+(defcustom patcher-default-change-logs-diff-command "cvs -q diff -U 0 %f"
+  "*Command to use to generate ChangeLog diffs.
+
+This value is used when the ChangeLog appearance is either 'packed or
+'patch (see the variable `patcher-default-change-logs-appearance').
+
+If set to 'diff, use the same command as for the rest of the patch.
+Otherwise, it should be a string.
+
+The following string transformations are performed:
+- %n: the value of the :name project option if set, or the project's name
+      in the Patcher sense.
+- %N: the project's name in the Patcher sense.
+- %f: the ChangeLog filenames.
+
+Note: it is highly recommended to remove the context from ChangeLog diffs
+because they often fail to apply correctly."
+  :group 'patcher-default
+  :type '(choice (const  :tag "Project diff command" diff)
+		 (string :tag "Other diff command" "cvs -q diff -U 0 %f")))
+
+(defcustom patcher-default-commit-privilege nil
+  "*Default value for Patcher commit privilege status.
+
+If you have the privilege to commit patches yourself, you should set
+this option to t."
+  :group 'patcher-default
+  :type 'boolean)
+
+(defcustom patcher-default-commit-command "cvs commit -F %s %f"
+  "*Default method used by Patcher to commit a patch.
+
+The following string transformations are performed:
+- %n: the value of the :name project option if set, or the project's name
+      in the Patcher sense.
+- %N: the project's name in the Patcher sense.
+- %s: the name of a file containing the commit log message.
+- %S: the commit log message itself (quoted to prevent shell expansion).
+- %f: the files affected by the patch.  These files can be specified by using
+     `patcher-mail-subproject' instead of `patcher-mail' to prepare the patch.
+      Otherwise, the %f will simply be removed."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-confirm-commits t
+  "*Whether Patcher asks for a confirmation before doing a commit."
+  :group 'patcher-default
+  :type 'boolean)
+
+(defcustom patcher-default-committed-notice
+  "NOTE: This patch has been committed."
+  "*Notice added to a mail when the patch is committed before sending."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-failed-command-regexp "^cvs \\[[^]]* aborted\\]"
+  "*Default regular expression for matching the result of a failed command.
+
+Commands in question are the diff and the commit one."
+  :group 'patcher-default
+  :type 'regexp)
+
+(defcustom patcher-default-log-message-items '(subject)
+  "*Elements used to initialize a Patcher commit log message.
+
+This is nil, or a list of the following items:
+- 'subject: the subject of the corresponding Patcher mail (sans the prefix),
+- 'compressed-change-logs: the compressed ChangeLog entries for the current
+   patch.
+- 'change-logs: the ChangeLog entries for the current patch.  If some items
+   appear before the ChangeLog entries, the ChangeLogs separator will
+   automatically be included."
+  :group 'patcher-default
+  :type '(set (const :tag "Subject" subject)
+	      (const :tag "Compressed ChangeLogs" compressed-change-logs)
+	      (const :tag "ChangeLogs" change-logs)))
+
+(defcustom patcher-default-change-logs-separator
+  "-------------------- ChangeLog entries follow: --------------------"
+  "*ChangeLog entries separator for Patcher commit log messages.
+
+Either nil, or a string which will be inserted in a line of its own.
+
+See also the function `patcher-logmsg-insert-change-logs'."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-edit-log-message t
+  "*Whether Patcher lets you edit the commit log message.
+
+If nil, Patcher will directly use the initialization value \(see
+`patcher-default-init-log-message')."
+  :group 'patcher-default
+  :type 'boolean)
+
+(defcustom patcher-default-kill-source-files-after-sending t
+  "*Whether to kill source files after sending the mail.
+
+This is effective only when sources files have not been killed already
+\(see the variable `patcher-default-kill-source-files-after-diffing').
+
+That feature is not implemented yet."
+  :group 'patcher-default
+  :type 'boolean)
+
+(defcustom patcher-default-kill-change-logs-after-sending t
+  "*Whether to kill the ChangeLog files after sending the mail."
+  :group 'patcher-default
+  :type 'boolean)
+
+(defcustom patcher-default-kill-source-files-after-diffing t
+  "*Whether to kill source files after building the ChangeLog skeletons.
+
+These files are loaded temporarily by `patch-to-change-log'.  If this
+variable is non nil, `patch-to-change-log' will be instructed to remove
+them when they are not needed anymore.
+
+See also the variable `patcher-default-kill-source-files-after-sending'."
+  :group 'patcher-default
+  :type 'boolean)
+
+(defcustom patcher-default-to-address "xemacs-patches@xemacs.org"
+  "*Default email address to use when sending a Patcher mail.
+
+This variable is used by all mail methods except the 'gnus one \(see
+`patcher-default-mail-method').  If not defined, it is prompted for."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-gnus-group ""
+  "*Default Gnus group to use when sending a Patcher mail.
+
+This variable is used only in the 'gnus mail method \(see
+`patcher-default-mail-method').  The mail sending process will behave as if
+you had typed `C-u a' in the group buffer on that Gnus group.  If not
+defined, it is prompted for."
+  :group 'patcher-default
+  :type 'string)
+
+(defcustom patcher-default-themes nil
+  "*Default themes to use in Patcher projects.
+
+This is a list of theme names (symbols) that must be defined in the
+`patcher-themes' user option."
+  :group 'patcher-default
+  ;; #### NOTE: ideally, this type should be computed automatically, depending
+  ;; on the defined themes. This arises the interesting question of custom
+  ;; dynamic types. Without them, it's a complex thing to do.
+  :type '(repeat (symbol :tag "Theme name")))
+
+
+;; Defining these const avoids coding special cases for the :inheritance,
+;; :subdirectory, :files and :command-directory (sub)project option in the
+;; accessor functions.
+(defconst patcher-default-inheritance nil)
+(defconst patcher-default-subdirectory nil)
+(defconst patcher-default-files nil)
+
+(defconst patcher-project-options-custom-type
+  '((list :inline t :tag "Project name"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :name)
+	  (choice (const :tag "Patcher name" nil)
+		  (string :tag "Other name")))
+    (list :inline t :tag "Mail method"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :mail-method)
+	  (choice (const compose-mail)
+		  (const sendmail)
+		  (const message)
+		  (const gnus)
+		  (const fake)
+		  (symbol :tag "other")))
+    (list :inline t :tag "Subject prefix"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :subject-prefix)
+	  string)
+    (list :inline t :tag "Subject committed prefix"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :subject-committed-prefix)
+	  (choice (const :tag "None" nil)
+		  string))
+    (list :inline t :tag "Subject"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :subject)
+	  string)
+    (list :inline t :tag "Mail Prologue"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :mail-prologue)
+	  string)
+    (list :inline t :tag "ChangeLogs updating"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :change-logs-updating)
+	  (choice (const :tag "Automatic" automatic)
+		  (const :tag "Manual" manual)
+		  (const :tag "None" nil)))
+    (list :inline t :tag "ChangeLogs user name"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :change-logs-user-name)
+	  (choice (const :tag "Default" nil)
+		  (string :tag "Other name")))
+    (list :inline t :tag "ChangeLogs user mail"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :change-logs-user-mail)
+	  (choice (const :tag "Default" nil)
+		  (string :tag "Other mail")))
+    (list :inline t :tag "ChangeLogs appearance"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :change-logs-appearance)
+	  (choice (const :tag "Verbatim" verbatim)
+		  (const :tag "Diff, packed together" packed)
+		  (const :tag "Diff, part of the patch" patch)
+		  (const :tag "Don't appear" nil)))
+    (list :inline t :tag "ChangeLogs prologue"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :change-logs-prologue)
+	  string)
+    (list :inline t :tag "Diff prologue function"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :diff-prologue-function)
+	  (choice (const :tag "Default" patcher-default-diff-prologue)
+		  (const :tag "None" nil)
+		  (symbol :tag "Other")))
+    (list :inline t :tag "Command directory"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :command-directory)
+	  (choice (const :tag "Same directory" nil)
+		  (string :tag "Other directory")))
+    (list :inline t :tag "Pre command"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :pre-command)
+	  string)
+    (list :inline t :tag "Diff command"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :diff-command)
+	  string)
+    (list :inline t :tag "After Diff Hook"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :after-diff-hook)
+	  hook)
+    (list :inline t :tag "Diff line filter"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :diff-line-filter)
+	  regexp)
+    (list :inline t :tag "ChangeLogs diff command"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :change-logs-diff-command)
+	  (choice (const :tag "Project diff command" diff)
+		  (string :tag "Other diff command" "cvs -q diff -U 0 %f")))
+    (list :inline t :tag "Commit privilege"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :commit-privilege)
+	  boolean)
+    (list :inline t :tag "Commit command"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :commit-command)
+	  string)
+    (list :inline t :tag "Confirm commits"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :confirm-commits)
+	  boolean)
+    (list :inline t :tag "Committed notice"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :committed-notice)
+	  string)
+    (list :inline t :tag "Failed command regexp"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :failed-command-regexp)
+	  regexp)
+    (list :inline t :tag "Log message items"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :log-message-items)
+	  (set (const :tag "Subject" subject)
+	       (const :tag "Compressed ChangeLogs" compressed-change-logs)
+	       (const :tag "ChangeLogs" change-logs)))
+    (list :inline t :tag "ChangeLogs separator"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :change-logs-separator)
+	  string)
+    (list :inline t :tag "Edit log message"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :edit-log-message)
+	  boolean)
+    (list :inline t
+	  :tag "Kill source files after sending"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :kill-source-files-after-sending)
+	  boolean)
+    (list :inline t
+	  :tag "Kill ChangeLogs after sending"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :kill-change-logs-after-sending)
+	  boolean)
+    (list :inline t
+	  :tag "Kill source files after diffing"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :kill-source-files-after-diffing)
+	  boolean)
+    (list :inline t :tag "To Address"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :to-address)
+	  string)
+    (list :inline t :tag "Gnus Group"
+	  :format "%{%t%}: %v"
+	  (const  :tag "" :value :gnus-group)
+	  string)
+    (list :inline t :tag "Themes"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :themes)
+	  ;; #### NOTE: ideally, this type should be computed automatically,
+	  ;; depending on the defined themes. This arises the interesting
+	  ;; question of custom dynamic types. Without them, it's a complex
+	  ;; thing to do.
+	  (repeat (symbol :tag "Theme name"))))
+  ;; This is currently useless, and would cause problems in the custom type:
+  ;; it will match the inheritance field in patcher-projects before the
+  ;; corresponding custom type definition.
+  ;;    (list :inline t :tag "Other"
+  ;;	  symbol
+  ;;	  sexp))
+  ;; Custom type elements for Patcher project options common to
+  ;; `patcher-projects' and `patcher-subprojects'.
+  )
+
+
+(defgroup patcher-themes nil
+  "Theme settings for Patcher projects."
+  :group 'patcher)
+
+(defcustom patcher-themes '()
+  "*List of themes to use in Patcher projects.
+
+Each element looks like \(NAME :OPTION VALUE ...).  NAME is the theme
+name (a symbol).  The remainder of the list is the same as in project
+descriptors (see `patcher-projects').
+
+See also `patcher-max-theme-depth'."
+  :group 'patcher-themes
+  :type `(repeat
+	  (group (symbol :tag "Theme name")
+		 ;; #### NOTE: we could be tempted to add an `inheritance'
+		 ;; mechanism for themes, just like for projects. However,
+		 ;; don't forget that a theme can contain other themes because
+		 ;; themes belong to `patcher-project-options-custom-type'.
+		 (repeat :inline t :tag "Options"
+			 (choice :inline t :value (:mail-method compose-mail)
+				 ,@patcher-project-options-custom-type))
+		 ))
+  )
+
+
+(defgroup patcher-projects nil
+  "Project settings for Patcher."
+  :group 'patcher)
+
+(defcustom patcher-projects '()
+  "*List of project descriptors.
+
+Each project descriptor looks like \(NAME DIR :OPTION VALUE ...).
+- NAME is the project's name \(a string).
+- DIR is the project's root directory (a string).
+
+The remainder of the project descriptor is composed of \"project options\"
+\(keyword / value pairs).  When Patcher needs a project option, it tries
+to find it at different places:
+- First, it looks for it in the project descriptor itself.
+- If that fails, it tries to find it in the project themes, if any.
+- If that fails, it tries to find it in the inherited projects, if any.
+- If that fails, it falls back to the corresponding `patcher-default-*'
+  user option."
+  :group 'patcher-projects
+  :type `(repeat
+	  (group (string :tag "Project")
+		 (directory :tag "Project directory")
+		 (repeat :inline t :tag "Options"
+			 (choice :inline t :value (:mail-method compose-mail)
+				 ,@patcher-project-options-custom-type
+				 (list :inline t :tag "Inheritance"
+				       :format "%{%t%}: %v"
+				       (const :tag "" :value :inheritance)
+				       (repeat :tag "From"
+					       (string :tag "Project")))))
+		 ))
+  )
+
+(defcustom patcher-subprojects '()
+  "*List of Patcher subproject descriptors.
+
+Subproject descriptors are similar to project descriptors \(see the
+variable `patcher-projects') with a few exceptions:
+
+- Instead of the project directory field DIR, you specify the name of the
+  project this subproject is based on.
+- Two project options are available in addition to the standard ones:
+  - :subdirectory lets you specify a subdirectory \(of the parent
+     project's directory) in which the whole subproject resides.  There is
+     no corresponding `patcher-default-subdirectory' fallback..
+  - :files lets you specify a list of files or directories composing the
+     subproject.  Each file specification can contain wildcards.  If a
+     :subdirectory option is given, these files or directories should be
+     relative to this subdirectory.  Otherwise, they should be relative to
+     the base project's directory.  There is no corresponding
+     `patcher-default-files' variable.
+  Note that a subproject with neither a :subdirectory nor a :files option
+  behaves exactly like the corresponding base project.
+- Subprojects don't have an :inheritance mechanism.  Instead, they
+  implicitly inherit from their base project \(which in turn can inherit
+  from other projects).
+
+Note: the normal way to use predefined Patcher subprojects is to call
+`patcher-mail', *not* `patcher-mail-subproject'.  Using the former will
+directly use the set of files and/or directory you have specified.  Using
+the latter will also let you modify this set."
+  :group 'patcher-projects
+  :type `(repeat
+	  (group (string :tag "Subproject")
+		 (string :tag "Of project")
+		 (repeat :inline t :tag "Options"
+			 (choice :inline t :value (:subdirectory "")
+				 ;; #### Look inside the widget library to see
+				 ;; how we can modify the completion behavior
+				 (list :inline t :tag "Subdirectory"
+				       :format "%{%t%}: %v"
+				       (const :tag "" :value :subdirectory)
+				       directory)
+				 (list :inline t :tag "Files"
+				       :format "%{%t%}: %v"
+				       (const :tag "" :value :files)
+				       (repeat :format "\n%v%i\n" file))
+				 ,@patcher-project-options-custom-type))
+		 ))
+  )
+
+
+;; Project descriptors Accessors =============================================
+
+;; #### NOTE: the accessors routines don't handle the case where the same
+;; option is given several times. Only the first one is used. This currently
+;; would have any sensible meaning anyway.
+
+(defsubst patcher-project-patcher-name (project)
+  (nth 0 project))
+
+(defsubst patcher-subproject-p (project)
+  ;; Return non nil if PROJECT is defined in `patcher-subprojects'.
+  (member project patcher-subprojects))
+
+(defcustom patcher-max-theme-depth 8
+  "*Maximum nesting level in Patcher themes.
+
+This option is a guard against infinite loops that might occur for wrong
+settings of Patcher themes (as themes can contain themes)."
+  :group 'patcher-themes
+  :type 'integer)
+
+(defun patcher-themes-option (themes option level)
+  ;; Look for an option in a list of themes. Note that themes can have the
+  ;; :themes option set. The themes tree (it shouldn't be a graph) is
+  ;; traversed in depth first.
+  (let (theme value)
+    (while (and (not value) (setq theme (pop themes)))
+      (setq theme (assoc theme patcher-themes))
+      (or theme (patcher-error "`%s': no such theme" theme))
+      (let ((theme-options (cdr theme)))
+	(setq value (member option theme-options))
+	(unless value
+	  (let ((subthemes (member :themes theme-options)))
+	    (when (> level patcher-max-theme-depth)
+	      (patcher-error
+	       "Theme `%s': maximum nesting level of themes exceeded.
+Either you have an infinite loop in your theme's :themes option, or you should
+increase the value of `patcher-max-theme-depth'"
+	       (car theme)))
+	    (setq value
+		  (patcher-themes-option (cadr subthemes) option (1+ level)))
+	    ))
+	))
+    value))
+
+(defcustom patcher-max-inheritance-depth 8
+  "*Maximum nesting level in Patcher projects.
+
+This option is a guard against infinite loops that might occur for wrong
+settings of Patcher projects (as projects can inherit projects)."
+  :group 'patcher-projects
+  :type 'integer)
+
+(defun patcher-project-option-1 (project option level)
+  ;; Try to find an option in the project descriptor, otherwise, try in each
+  ;; project from the project's inheritance list.
+  ;; The whole option form is returned: '(:stuff value)
+  (when (> level patcher-max-inheritance-depth)
+    (patcher-error "Project `%s': maximum nesting level of projects exceeded.
+Either you have an infinite loop in your project's inheritance, or you should
+increase the value of `patcher-max-inheritance-depth'"
+		   (patcher-project-patcher-name project)))
+  (let* ((is-subproject (patcher-subproject-p project))
+	 (options (cddr project))
+	 (value (member option options)))
+    ;; Try to find the option in themes.
+    (unless value
+      (let ((themes (member :themes options)))
+	(when themes
+	  (setq value (patcher-themes-option (cadr themes) option 0)))
+	))
+    ;; Try to find the option in inherited projects. Note that inherited
+    ;; projects can have their :inherit option set in turn. The inheritance
+    ;; tree (it shouldn't be a graph) is traverse in depth first.
+    (unless value
+      (let ((projs (if is-subproject
+		       (list (nth 1 project))
+		     (cadr (member :inheritance options))))
+	    proj)
+	(when projs
+	  (while (and (not value) (setq proj (pop projs)))
+	    ;; #### FIXME: what happens if we inherit from something like a
+	    ;; subproject which is unrelated to the current project ?
+	    (setq value (patcher-project-option-1 (assoc proj patcher-projects)
+						  option (1+ level)))))
+	))
+    ;; Now some checkings.
+    (when (and (eq option :files) value)
+      (if is-subproject
+	  ;; Return the files as a string, not as the original list.
+	  (setq value (list :files (mapconcat #'identity (cadr value) " ")))
+	;; #### NOTE: we don't normally check other user-level errors (like,
+	;; only projects can have an :inheritance option above). However, that
+	;; case is special: we have some blind calls to
+	;; `patcher-project-option' that could get an illegal :files options
+	;; from illegal projects. These calls are supposed to return `nil' as a
+	;; result, so we perform the checking.
+	(patcher-error "Project `%s': only subprojects can have a :file option"
+		       (patcher-project-patcher-name project))
+	(setq value nil)))
+    value))
+
+(defun patcher-project-option (project option)
+  ;; Returns either a project's option, or the patcher-default-* value.
+  (let ((opt (patcher-project-option-1 project option 0)))
+    (if opt
+	(cadr opt)
+      (symbol-value
+       (intern-soft
+	(concat "patcher-default-" (substring (symbol-name option) 1))))
+      )))
+(put 'patcher-project-option 'lisp-indent-function 1)
+
+(defsubst patcher-project-name (project)
+  (let ((name (patcher-project-option project :name)))
+    (or name (patcher-project-patcher-name project))
+    ))
+
+(defun patcher-project-directory (project)
+  ;; Returns the project directory of PROJECT, possibly expanded as a project
+  ;; subdir if PROJECT is a subproject.
+  (if (patcher-subproject-p project)
+      (let ((prj (assoc (nth 1 project) patcher-projects)))
+	(unless prj
+	  (patcher-error "Can't find base project for subproject `%s'"
+			 (patcher-project-patcher-name project)))
+	(let ((subdir (patcher-project-option project :subdirectory)))
+	  (if subdir
+	      (expand-file-name subdir (patcher-project-directory prj))
+	    (patcher-project-directory prj))))
+    ;; else: (member project patcher-projects)
+    (nth 1 project)))
 
 
 ;; ===========================================================================
@@ -231,89 +1124,51 @@
 ;;	     (throw 'found val))))
 ;;    ))
 
-(defsubst patcher-error (msg &rest args)
-  ;; Like `patcher-message, but triggers a Patcher error instead.
-  (error (substitute-command-keys (apply 'format msg args))))
 
-(defsubst patcher-message (msg &rest args)
-  ;; Print a message, letting XEmacs time to display it. Also, handle command
-  ;; substitution.
-  (message (substitute-command-keys (apply 'format msg args)))
-  (sit-for 0))
-
-(defmacro patcher-with-progression (msg &rest body)
-  ;; wrap BODY in "msg..." / "msg...done" messages.
-  ;; Return the value of BODY execution.
-  `(prog2
-       (patcher-message (concat ,msg "..."))
-       (progn ,@body)
-     (patcher-message (concat ,msg "...done"))))
-(put 'patcher-with-progression 'lisp-indent-function 1)
-
-
-(defsubst patcher-file-relative-name (file &optional dir raw)
-  ;; Construct a filename from FILE relative to DIR (default directory if not
-  ;; given). Unless RAW is given, force unix syntax
-  (let ((directory-sep-char (if raw directory-sep-char ?/)))
-    (or dir (setq dir default-directory))
-    (file-relative-name (expand-file-name file (expand-file-name dir))
-			(expand-file-name dir))
+(defsubst patcher-substitute-name (project str)
+  ;; Replace a %N in string STR with the current project's name.
+  ;; Replace a %n in string STR with the value of :name, if set, and with the
+  ;; current project's name otherwise.
+  (let ((name (patcher-project-name project))
+	(patcher-name (patcher-project-patcher-name project))
+	case-fold-search)
+    (replace-in-string (replace-in-string str "%N" patcher-name)
+		       "%n" name)
     ))
 
-(defsubst patcher-files-string (files)
-  ;; Convert FILES (a list of file names) to a string of relative file names.
-  ;; Unless RAW is given, force unix syntax.
-  (mapconcat 'patcher-file-relative-name  files " "))
+(defun patcher-command (project command &optional files)
+  ;; Build a Patcher command from COMMAND that applies to FILES.
+  ;; This involves %n and %f substitution, and :pre-command handling.
 
-(defun patcher-files-buffers (files &optional find)
-  ;; Find a buffer visiting each file in FILES, and return a list of
-  ;; corresponding buffers. Skip files that are not visited, unless optional
-  ;; argument FIND is non nil. In that case, visit the file.
-  (let (buffer buffers)
-    (dolist (file files buffers)
-      (setq buffer (or (get-file-buffer file)
-		       (and find (find-file-noselect file))))
-      (when buffer (push buffer buffers)))
-    ))
+  ;; 1/ %n substitution:
+  (setq command (patcher-substitute-name project command))
 
-(defun patcher-save-buffers (buffers)
-  ;; Offer to save some buffers.
-  ;; #### FIXME: this should be a standard function somewhere.
-  (map-y-or-n-p
-   (lambda (buffer)
-     (and (buffer-modified-p buffer)
-	  (not (buffer-base-buffer buffer))
-	  (buffer-file-name buffer)
-	  (format "Save file %s? "
-		  (buffer-file-name buffer))))
-   (lambda (buffer)
-     (save-excursion
-       (set-buffer buffer)
-       (condition-case ()
-	   (save-buffer)
-	 (error nil))))
-   buffers
-   '("buffer" "buffers" "save")))
+  ;; 2/ Force Unix syntax, and replace a %f in COMMAND with the files
+  ;; (if any) converted to a string, or append it to the end of STR.
+  (setq files (if files
+		  (replace-in-string (mapconcat #'identity files " ")
+				     "\\\\" "/")
+		""))
+  (cond ((string-match "%f" command)
+	 (setq command (replace-in-string
+			(replace-in-string command "%f" files)
+			"[ \t]+$" "")))
+	((> (length files) 0)
+	 (setq command (concat command " " files)))
+	)
 
+  ;; 3/ Prepend the :pre-command option to COMMAND, if any.
+  (let ((precmd (patcher-project-option project :pre-command)))
+    (when (> (length precmd) 0)
+      (setq command (concat precmd " " command))
+      ))
+  command)
 
 (defsubst patcher-call-process (command &optional buffer)
   ;; Call a shell process which executes COMMAND (a string) with output to
   ;; BUFFER (the current buffer by default).
   (apply 'call-process shell-file-name nil (or buffer t) nil
 	 shell-command-switch (list command)))
-
-(defun patcher-command (command files)
-  ;; Replace the %f in the string COMMAND with the string FILES (if any), or
-  ;; append it to the end of COMMAND.
-  (or files (setq files ""))
-  ;; force Unix syntax
-  (setq files (replace-in-string files "\\\\" "/"))
-  (cond ((string-match "%f" command)
-	 (replace-in-string (replace-in-string command "%f" files)
-			    "[ \t]+$" ""))
-	((> (length files) 0)
-	 (concat command " " files))
-	(t command)))
 
 (defsubst patcher-extent (property &optional value buffer)
   ;; Get the extent that has PROPERTY set to VALUE (t if not given) in BUFFER
@@ -336,633 +1191,6 @@
       (setq patcher-mail-buffer mail-buffer)
       (erase-buffer))
     buffer))
-
-
-
-;; ===========================================================================
-;; Projects description
-;; ===========================================================================
-
-(defgroup patcher nil
-  "Patch mailing utilities.")
-
-(defgroup patcher-default nil
-  "Default settings for Patcher projects."
-  :group 'patcher)
-
-(defcustom patcher-default-mail-method 'compose-mail
-  "*Default method used by Patcher to prepare a mail.
-Currently, there are four built-in methods: 'compose-mail \(the default),
-'sendmail, 'message, 'gnus and 'fake.  Please refer to the corresponding
-`patcher-mail-*' function for a description of each method.  You can also
-define your own method, say `foo'.  In that case, you *must* provide a
-function named `patcher-mail-foo' which takes two arguments: a project
-descriptor and a string containing the subject of the message.  This
-function must prepare a mail buffer.  If you want to do this, please see
-how it's done for the built-in methods."
-  :group 'patcher-default
-  :type '(radio (const compose-mail)
-		(const sendmail)
-		(const message)
-		(const gnus)
-		(const fake)
-		(symbol :tag "other")))
-
-(defcustom patcher-default-subject-prefix "[PATCH]"
-  "*Default prefix for the subject of Patcher mails.
-A %n occurring in this string will be replaced with the project's name.
-A space will be inserted between the prefix and the rest of the subject,
-as appropriate.  This part of the subject is never prompted for.  See
-also the variables `patcher-default-subject'
-and `patcher-default-subject-committed-prefix'.
-
-NOTE: In order to comply with the current policy, XEmacs reviewers are
-encouraged to notify their auto-approval privilege by using a value of
-\"[PATCH APPROVE]\" for their `subject-prefix' project option."
-  :group 'patcher-default
-  :type '(choice (const :tag "None" nil)
-		 string))
-
-(defcustom patcher-default-subject-committed-prefix "[COMMIT]"
-  "*Default prefix for the subject of Patcher mails.
-This string is used rather than the one specified by the variable
-`patcher-default-subject-prefix' when you have committed your patch
-before sending the message.  A %n occurring in this string will be
-replaced with the project's name.  A space will be inserted between
-the prefix and the rest of the subject, as appropriate.  This part of
-the subject is never prompted for.  See also the variables
-`patcher-default-subject-prefix' and `patcher-default-subject'.
-
-A value of nil means don't change the subject.
-
-NOTE: In order to comply with the current policy, XEmacs reviewers are
-encouraged to notify their commit action by using a value of
-\"[PATCH APPROVE COMMIT]\" for their `subject-committed-prefix' project
-option."
-  :group 'patcher-default
-  :type '(choice (const :tag "Don't change" nil)
-		 string))
-
-(defcustom patcher-default-subject nil
-  "*Default subject to use when sending a Patcher mail.
-A %n occurring in this string will be replaced with the project's name.
-Please note that this variable (and its corresponding project option) is
-used *only* to provide a default value for prompted subjects.  Subjects
-are *always* prompted for.
-
-See also the variables `patcher-default-subject-prefix' and
-`patcher-default-subject-committed-prefix' which are not subject to
-prompting."
-  :group 'patcher-default
-  :type '(choice (const :tag "None" nil)
-		 string))
-
-(defcustom patcher-default-mail-prologue nil
-  "*Default string to insert at the beginning of every Patcher mail."
-  :group 'patcher-default
-  :type '(choice (const :tag "None" nil)
-		 string))
-
-(defcustom patcher-default-change-logs-updating 'automatic
-  "*Controls the way ChangeLog fields are updated.
-Possible values and their meaning are:
-- 'automatic: (the default) Patcher generates ChangeLog skeletons
-   automatically based on the created diff (you then have to fill up the
-   entries as needed).
-- 'manual: you are supposed to have updated the ChangeLog files by hand,
-   prior to calling Patcher.
--  nil: you don't do ChangeLogs at all."
-  :group 'patcher-default
-  :type '(radio (const :tag "Automatic" automatic)
-		(const :tag "Manual" manual)
-		(const :tag "None" nil)))
-
-(defcustom patcher-default-change-logs-user-name nil
-  "*User full name for generated ChangeLog entries.
-If nil, let `patch-to-change-log' decide what to use.
-Otherwise, it should be a string."
-  :group 'patcher-default
-  :type '(choice (const :tag "Default" nil)
-		 string))
-
-(defcustom patcher-default-change-logs-user-mail nil
-  "*User mail address for generated ChangeLog entries.
-If nil, let `patch-to-change-log' decide what to use.
-Otherwise, it should be a string."
-  :group 'patcher-default
-  :type '(choice (const :tag "Default" nil)
-		 string))
-
-(defcustom patcher-default-change-logs-appearance 'verbatim
-  "*Controls the appearance of ChangeLog entries in Patcher mails.
-The values currently supported are:
-- 'verbatim \(the default): ChangeLog entries appear simply as text above
-   the patch.  A short line mentioning the ChangeLog file they belong to
-   is added when necessary.
-- 'packed: ChangeLog files are diff'ed, but the output is packed above the
-   rest of the patch.
-- 'patch: ChangeLog files are diff'ed, and the output appears as part of
-   the patch itself.
--  nil: ChangeLog entries don't appear at all.
-
-See also the variable `patcher-default-change-logs-diff-command'."
-  :group 'patcher-default
-  :type '(radio (const :tag "Verbatim" verbatim)
-		(const :tag "Diff, packed together" packed)
-		(const :tag "Diff, part of the patch" patch)
-		(const :tag "Don't appear in message" nil)))
-
-(defcustom patcher-default-change-logs-prologue "%f addition:"
-  "*Default string to insert just before ChangeLogs in every Patcher mail.
-This applies when ChangeLog additions appear verbatim in the message.
-A %f occurring in this string will be replaced with the ChangeLog file
-name (relative to the project's directory)."
-  :group 'patcher-default
-  :type '(choice (const :tag "None" nil)
-		 string))
-
-(defcustom patcher-default-diff-prologue-function
-  'patcher-default-diff-prologue
-  "*Function used to insert a prologue before each diff output.
-Insertion must occur at current point in current buffer.
-This function should take one argument indicating the kind of diff:
-- a value of 'sources indicates a source diff only,
-- a value of 'change-logs indicates a ChangeLog diff only,
-- a value of 'mixed indicates a diff on both source and ChangeLog files.
-
-The following variables are bound (when appropriate) when this function
-is executed:
-- `name': the name of the current Patcher project,
-- `source-diff': the command used to create a source diff,
-- `change-log-diff': the command used to create a ChangeLog diff,
-- `source-files': sources files affected by the current patch,
-- `change-log-files': ChangeLog files affected by the current patch.
-
-In the case of a 'mixed diff, a nil value for `change-log-diff' indicates
-that the same command was used for both the source and ChangeLog files."
-  :group 'patcher-default
-  :type '(choice (const :tag "Default" patcher-default-diff-prologue)
-		 (const :tag "None" nil)
-		 (symbol :tag "Other")))
-
-(defcustom patcher-default-diff-command "cvs -q diff -u %f"
-  "*Default method used by Patcher to generate a patch.
-A %f occurring in this string will be replaced with the files affected by
-the patch.  These files can be specified by using `patcher-mail-subproject'
-instead of `patcher-mail' to prepare the patch.  Otherwise, the %f will
-simply be removed."
-  :group 'patcher-default
-  :type 'string)
-
-(defcustom patcher-default-after-diff-hook nil
-  "*Hook run on the output of a Patcher diff comand.
-The functions in this hook should operate on the current buffer and take
-two optional arguments limiting the processing to a buffer region
-(in the absence of arguments, the whole buffer should be processed).
-
-When each function in this hook is run, the point is placed at the
-beginning of the region, and the buffer excursion is saved for you.
-
-There is a special built-in function named `patcher-prcs-diff-convert'
-that can be used in this hook in order to convert a PRCS diff output to
-a traditional one."
-  :group 'patcher-default
-  :type 'hook)
-
-(defcustom patcher-default-diff-line-filter "\\? .*"
-  "*Default line filter to pass Patcher diff's through.
-When inserting a diff in Patcher mails, lines matching this regexp will
-be excluded.
-
-Note: the regexp must match the whole line. Don't add beginning and end
-of line markers to it, Patcher will do this for you.
-
-By default, local files unknown to CVS are filtered out."
-  :group 'patcher-default
-  :type 'regexp)
-
-(defcustom patcher-default-change-logs-diff-command "cvs -q diff -U 0 %f"
-  "*Command to use to generate ChangeLog diffs.
-This value is used when the ChangeLog appearance is either 'packed or
-'patch (see the variable `patcher-default-change-logs-appearance').
-If set to 'diff, use the same command as for the rest of the patch.
-Otherwise, it should be a string.  A `%f' occurring in this string will be
-replaced with the ChangeLog filenames.
-
-Note: it is highly recommended to remove the context from ChangeLog diffs
-because they often fail to apply correctly."
-  :group 'patcher-default
-  :type '(choice (const  :tag "Project diff command" diff)
-		 (string :tag "Other diff command" "cvs -q diff -U 0 %f")))
-
-(defcustom patcher-default-commit-privilege nil
-  "*Default value for Patcher commit privilege status.
-If you have the privilege to commit patches yourself, you should set
-this option to t."
-  :group 'patcher-default
-  :type 'boolean)
-
-(defcustom patcher-default-commit-command "cvs commit -F %s %f"
-  "*Default method used by Patcher to commit a patch.
-- A %s occurring in the command will be replaced with the name of a file
-  containing the commit log message.
-- A %S occuring in the command will be replaced with the commit log message
-  itself.
-- A %f occurring in the command will be replaced with the files affected by
-  the patch.  These files can be specified by using
-  `patcher-mail-subproject' instead of `patcher-mail' to prepare the patch.
-   Otherwise, the %f will simply be removed."
-  :group 'patcher-default
-  :type 'string)
-
-(defcustom patcher-default-confirm-commits t
-  "*Whether Patcher asks for a confirmation before doing a commit."
-  :group 'patcher-default
-  :type 'boolean)
-
-(defcustom patcher-default-committed-notice
-  "NOTE: This patch has been committed."
-  "*Notice added to a mail when the patch is committed before sending."
-  :group 'patcher-default
-  :type '(choice (const :tag "None" nil)
-		 string))
-
-(defcustom patcher-default-failed-command-regexp "^cvs \\[[^]]* aborted\\]"
-  "*Default regular expression for matching the result of a failed command.
-Commands in question are the diff and the commit one."
-  :group 'patcher-default
-  :type 'regexp)
-
-(defcustom patcher-default-log-message-items '(subject)
-  "*Elements used to initialize a Patcher commit log message.
-This is nil, or a list of the following items:
-- 'subject: the subject of the corresponding Patcher mail (sans the prefix),
-- 'compressed-change-logs: the compressed ChangeLog entries for the current
-   patch.
-- 'change-logs: the ChangeLog entries for the current patch.  If some items
-   appear before the ChangeLog entries, the ChangeLogs separator will
-   automatically be included."
-  :group 'patcher-default
-  :type '(set (const :tag "Subject" subject)
-	      (const :tag "Compressed ChangeLogs" compressed-change-logs)
-	      (const :tag "ChangeLogs" change-logs)))
-
-(defcustom patcher-default-change-logs-separator
-  "-------------------- ChangeLog entries follow: --------------------"
-  "*ChangeLog entries separator for Patcher commit log messages.
-Either nil, or a string which will be inserted in a line of its own.
-See also the function `patcher-logmsg-insert-change-logs'."
-  :group 'patcher-default
-  :type '(choice (const :tag "None" nil)
-		 string))
-
-(defcustom patcher-default-edit-log-message t
-  "*Whether Patcher lets you edit the commit log message.
-If nil, Patcher will directly use the initialization value \(see
-`patcher-default-init-log-message')."
-  :group 'patcher-default
-  :type 'boolean)
-
-(defcustom patcher-default-kill-source-files-after-sending t
-  "*Whether to kill source files after sending the mail.
-This is effective only when sources files have not been killed already
-\(see the variable `patcher-default-kill-source-files-after-diffing').
-
-That feature is not implemented yet."
-  :group 'patcher-default
-  :type 'boolean)
-
-(defcustom patcher-default-kill-change-logs-after-sending t
-  "*Whether to kill the ChangeLog files after sending the mail."
-  :group 'patcher-default
-  :type 'boolean)
-
-(defcustom patcher-default-kill-source-files-after-diffing t
-  "*Whether to kill source files after building the ChangeLog skeletons.
-These files are loaded temporarily by `patch-to-change-log'.  If this
-variable is non nil, `patch-to-change-log' will be instructed to remove
-them when they are not needed anymore.
-See also the variable `patcher-default-kill-source-files-after-sending'."
-  :group 'patcher-default
-  :type 'boolean)
-
-(defcustom patcher-default-to-address "xemacs-patches@xemacs.org"
-  "*Default email address to use when sending a Patcher mail.
-This variable is used by all mail methods except the 'gnus one \(see
-`patcher-default-mail-method').  If not defined, it is prompted for."
-  :group 'patcher-default
-  :type 'string)
-
-(defcustom patcher-default-gnus-group nil
-  "*Default Gnus group to use when sending a Patcher mail.
-This variable is used only in the 'gnus mail method \(see
-`patcher-default-mail-method').  The mail sending process will behave as if
-you had typed `C-u a' in the group buffer on that Gnus group.  If not
-defined, it is prompted for."
-  :group 'patcher-default
-  :type 'string)
-
-
-;; Defining these const avoids coding special cases for the :inheritance,
-;; :subdirectory and :files (sub)project option in the accessor functions.
-(defconst patcher-default-inheritance nil)
-(defconst patcher-default-subdirectory nil)
-(defconst patcher-default-files nil)
-
-
-(defconst patcher-project-options-custom-type
-  '((list :inline t :tag "Mail method"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :mail-method)
-	  (choice (const compose-mail)
-		  (const sendmail)
-		  (const message)
-		  (const gnus)
-		  (const fake)
-		  (symbol :tag "other")))
-    (list :inline t :tag "Subject prefix"
-	  :format "%{%t%}: %v"
-	  (const  :tag "" :value :subject-prefix)
-	  (choice (const :tag "None" nil)
-		  string))
-    (list :inline t :tag "Subject committed prefix"
-	  :format "%{%t%}: %v"
-	  (const  :tag "" :value :subject-committed-prefix)
-	  (choice (const :tag "None" nil)
-		  string))
-    (list :inline t :tag "Subject"
-	  :format "%{%t%}: %v"
-	  (const  :tag "" :value :subject)
-	  (choice (const :tag "None")
-		  string))
-    (list :inline t :tag "Mail Prologue"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :mail-prologue)
-	  (choice (const :tag "None" nil)
-		  string))
-    (list :inline t :tag "ChangeLogs updating"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :change-logs-updating)
-	  (choice (const :tag "Automatic" automatic)
-		  (const :tag "Manual" manual)
-		  (const :tag "None" nil)))
-    (list :inline t :tag "ChangeLogs user name"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :change-logs-user-name)
-	  (choice (const :tag "Default" nil)
-		  string))
-    (list :inline t :tag "ChangeLogs user mail"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :change-logs-user-mail)
-	  (choice (const :tag "Default" nil)
-		  string))
-    (list :inline t :tag "ChangeLogs appearance"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :change-logs-appearance)
-	  (choice (const :tag "Verbatim" verbatim)
-		  (const :tag "Diff, packed together" packed)
-		  (const :tag "Diff, part of the patch" patch)
-		  (const :tag "Don't appear" nil)))
-    (list :inline t :tag "ChangeLogs prologue"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :change-logs-prologue)
-	  (choice (const :tag "None" nil)
-		  string))
-    (list :inline t :tag "Diff prologue function"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :diff-prologue-function)
-	  (choice (const :tag "Default" patcher-default-diff-prologue)
-		  (const :tag "None" nil)
-		  (symbol :tag "Other")))
-    (list :inline t :tag "Diff command"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :diff-command)
-	  string)
-    (list :inline t :tag "After Diff Hook"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :after-diff-hook)
-	  hook)
-    (list :inline t :tag "Diff line filter"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :diff-line-filter)
-	  regexp)
-    (list :inline t :tag "ChangeLogs diff command"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :change-logs-diff-command)
-	  (choice (const :tag "Project diff command" diff)
-		  (string :tag "Other diff command" "cvs -q diff -U 0 %f")))
-    (list :inline t :tag "Commit privilege"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :commit-privilege)
-	  boolean)
-    (list :inline t :tag "Commit command"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :commit-command)
-	  string)
-    (list :inline t :tag "Confirm commits"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :confirm-commits)
-	  boolean)
-    (list :inline t :tag "Committed notice"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :committed-notice)
-	  (choice (const :tag "None" nil)
-		  string))
-    (list :inline t :tag "Failed command regexp"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :failed-command-regexp)
-	  regexp)
-    (list :inline t :tag "Log message items"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :log-message-items)
-	  (set (const :tag "Subject" subject)
-	       (const :tag "Compressed ChangeLogs" compressed-change-logs)
-	       (const :tag "ChangeLogs" change-logs)))
-    (list :inline t :tag "ChangeLogs separator"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :change-logs-separator)
-	  (choice (const :tag "None" nil)
-		  string))
-    (list :inline t :tag "Edit log message"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :edit-log-message)
-	  boolean)
-    (list :inline t
-	  :tag "Kill source files after sending"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :kill-source-files-after-sending)
-	  boolean)
-    (list :inline t
-	  :tag "Kill ChangeLogs after sending"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :kill-change-logs-after-sending)
-	  boolean)
-    (list :inline t
-	  :tag "Kill source files after diffing"
-	  :format "%{%t%}: %v"
-	  (const :tag "" :value :kill-source-files-after-diffing)
-	  boolean)
-    (list :inline t :tag "To Address"
-	  :format "%{%t%}: %v"
-	  (const  :tag "" :value :to-address)
-	  string)
-    (list :inline t :tag "Gnus Group"
-	  :format "%{%t%}: %v"
-	  (const  :tag "" :value :gnus-group)
-	  string))
-  ;; This is currently useless, and would cause problems in the custom type:
-  ;; it will match the inheritance field in patcher-projects before the
-  ;; corresponding custom type definition.
-  ;;    (list :inline t :tag "Other"
-  ;;	  symbol
-  ;;	  sexp))
-  ;; Custom type elements for Patcher project options common to
-  ;; `patcher-projects' and `patcher-subprojects'.
-  )
-
-(defcustom patcher-projects '()
-  "*List of project descriptors used by `patcher-mail'.
-Each project descriptor looks like \(NAME DIR OPTIONS...):
-- NAME is the project's name \(it serves to identify the project),
-- DIR  is the top level directory where the project's sources live,
-
-The remainder of the project descriptor is composed of \"project options\"
-\(keywords and associated values).  Keywords correspond to the variables
-`patcher-default-*'.  When Patcher needs a keyword value, it tries to find
-it at different places:
-- first, it looks for the keyword in the project options.
-- if that fails, it tries to find it in the project options of the projects
-  appearing in the `:inheritance' option of the current project.
-- if that fails, it falls back to the corresponding `patcher-default-*'
-variable.
-
-As an exception, the `:inheritance' keyword does not have a corresponding
-`patcher-default-inheritance' variable."
-  :group 'patcher
-  :type `(repeat
-	  (group (string :tag "Project")
-		 (directory :tag "Project directory")
-		 (repeat :inline t :tag "Options"
-			 (choice :inline t :value (:mail-method compose-mail)
-				 ,@patcher-project-options-custom-type
-				 (list :inline t :tag "Inheritance"
-				       :format "%{%t%}: %v"
-				       (const :tag "" :value :inheritance)
-				       (repeat :tag "From"
-					       (string :tag "Project")))))
-		 ))
-  )
-
-(defcustom patcher-subprojects '()
-  "*List of subproject descriptors used by `patcher-mail'.
-Subproject descriptors are similar to project descriptors \(see the
-variable `patcher-projects') with a few exceptions:
-
-- instead of the project directory field DIR, you specify the name of the
-  project this subproject is based on.
-- two project options are available in addition to the standard ones:
-  - :subdirectory lets you specify a subdirectory \(of the original
-     project's directory) in which the whole subproject resides.  There is
-     no corresponding `patcher-default-subdirectory' variable.
-  - :files lets you specify a list of files or directories composing the
-     subproject. Each file specification can contain wildcards.  If a
-     :subdirectory option is given, these files or directories should be
-     relative to this subdirectory. Otherwise, they should be relative to
-     the base project's directory.  There is no corresponding
-     `patcher-default-files' variable.
-  Note that a subproject with neither a :subdirectory nor a :files option
-  behaves exactly like the corresponding base project.
-- subprojects don't have an :inheritance mechanism. Instead, they
-  implicitly inherit from their base project \(which in turn can inherit
-  from other projects).
-
-Note: the normal way to use predefined Patcher subprojects is to call
-`patcher-mail', *not* `patcher-mail-subproject'.  Using the former will
-directly use the set of files and/or directory you have specified.  Using
-the latter will also let you modify this set."
-  :group 'patcher
-  :type `(repeat
-	  (group (string :tag "Subproject")
-		 (string :tag "Of project")
-		 (repeat :inline t :tag "Options"
-			 (choice :inline t :value (:subdirectory "")
-				 ;; #### Look inside the widget library to see
-				 ;; how we can modify the completion behavior
-				 (list :inline t :tag "Subdirectory"
-				       :format "%{%t%}: %v"
-				       (const :tag "" :value :subdirectory)
-				       directory)
-				 (list :inline t :tag "Files"
-				       :format "%{%t%}: %v"
-				       (const :tag "" :value :files)
-				       (repeat :format "\n%v%i\n" file))
-				 ,@patcher-project-options-custom-type))
-		 ))
-  )
-
-
-;; Project descriptors Accessors =============================================
-
-(defsubst patcher-project-name (project) (nth 0 project))
-
-(defun patcher-project-directory (project)
-  ;; Returns the project directory of PROJECT, possibly expanded as a project
-  ;; subdir if PROJECT is a subproject.
-  (if (member project patcher-subprojects)
-      (let ((prj (assoc (nth 1 project) patcher-projects)))
-	(unless prj
-	  (patcher-error "Can't find base project for subproject `%s'"
-			 (patcher-project-name project)))
-	(let ((subdir (patcher-project-option project :subdirectory)))
-	  (if subdir
-	      (expand-file-name subdir (patcher-project-directory prj))
-	    (patcher-project-directory prj))))
-    ;; else: (member project patcher-projects)
-    (nth 1 project)))
-
-(defun patcher-project-option-1 (project option)
-  ;; Try to find an option in the project descriptor, otherwise, try in each
-  ;; project from the project's inheritance list.
-  ;; The whole option form is returned: '(:stuff value)
-  (let* ((is-subproject (member project patcher-subprojects))
-	 (options (cddr project))
-	 (value (member option options)))
-    (unless value
-      (let ((projs (cadr (member :inheritance options)))
-	    proj)
-	;; If PROJECT is a subproject, we use only the base project as an
-	;; inheritance list.
-	(when is-subproject
-	  (if projs
-	      (warn "Option :inheritance in subproject `%s' will be unused"
-		    (patcher-project-name project)))
-	  (setq projs (list (nth 1 project))))
-	(when projs
-	  (while (and (not value) (setq proj (pop projs)))
-	    (setq value (patcher-project-option-1 (assoc proj patcher-projects)
-						  option))))
-	))
-    ;; Now some checkings.
-    (when (and (eq option :files) value)
-      (if is-subproject
-	  ;; Return the files as a string, not as the original list.
-	  (setq value (list :files (mapconcat #'identity (cadr value) " ")))
-	;; Projects shouldn't have a :file option.
-	(warn "Option :file in project `%s' will be unused"
-	      (patcher-project-name project))
-	(setq value nil)))
-    value))
-
-(defun patcher-project-option (project option)
-  ;; Returns either a project's option, or the patcher-default-* value.
-  (let ((opt (patcher-project-option-1 project option)))
-    (if opt
-	(cadr opt)
-      (symbol-value
-       (intern-soft
-	(concat "patcher-default-" (substring (symbol-name option) 1))))
-      )))
-(put 'patcher-project-option 'lisp-indent-function 1)
 
 
 
@@ -1054,14 +1282,13 @@ Buffer is missing %s ChangeLog entr%s to do the count."
     (goto-char (point-min))
     (let ((prologue (patcher-project-option patcher-project
 		      :change-logs-prologue)))
-      (and prologue
-	   (> (length prologue) 0)
-	   (setq prologue (concat
-			   "^"
-			   (replace-in-string
-			    (regexp-quote prologue) "%f" ".+")
-			   "$"))
-	   (delete-matching-lines prologue)))
+      (when (> (length prologue) 0)
+	(setq prologue (concat
+			"^"
+			(replace-in-string
+			 (regexp-quote prologue) "%f" ".+")
+			"$"))
+	(delete-matching-lines prologue)))
     (delete-matching-lines patcher-change-log-entry-start-regexp)
     ;; Now compress the change log specs into just files, so that mostly just
     ;; the annotations are left.
@@ -1133,7 +1360,9 @@ Buffer is missing %s ChangeLog entr%s to do the count."
 		(setq subject
 		      (buffer-substring (point) (point-at-eol))))))
 	  )))
-    (insert subject "\n\n")
+    (let ((doit (> (length subject) 0)))
+      (when doit (insert subject))
+      doit)
     ))
 
 (defun patcher-logmsg-insert-change-logs (&optional separator)
@@ -1142,26 +1371,33 @@ When used interactively, use a prefix argument to also insert the
 ChangeLogs separator string defined by the :change-logs-separator project
 option."
   (interactive "P")
+  (unless (point-at-bol)
+    (insert "\n"))
   (when separator
     (setq separator (patcher-project-option patcher-project
 		      :change-logs-separator))
-    (and separator (> (length separator) 0)
-	 (insert "\n\n" separator "\n\n")))
+    (when (> (length separator) 0)
+      (insert separator "\n\n")))
   (let ((prologue (patcher-project-option patcher-project
 		    :change-logs-prologue)))
     (dolist (change-log (patcher-files-buffers
 			 (symbol-value-in-buffer 'patcher-change-logs
 						 patcher-mail-buffer)
 			 'find))
-      (insert "\n")
-      (and prologue (> (length prologue) 0)
-	   (insert (replace-in-string prologue "%f"
-				      (patcher-file-relative-name
-				       (buffer-file-name change-log)))
-		   "\n\n"))
+      (when (> (length prologue) 0)
+	(insert (replace-in-string prologue "%f"
+				   (patcher-file-relative-name
+				    (buffer-file-name change-log)))
+		    "\n\n"))
       (insert (extent-string
+	       ;; #### NOTE: there is an empty line at the end of this extent.
 	       (patcher-change-log-extent change-log patcher-mail-buffer))))
-    ))
+    )
+  ;; -2 is because 1/ there's a spurious empty line inserted after the last
+  ;; element, and 2/ because we don't want automatic newlines at the end of
+  ;; the buffer, in case log messages are used as strings (for instance with
+  ;; PRCS).
+  (delete-char -2))
 
 (defun patcher-logmsg-insert-compressed-change-logs ()
   "Insert compressed ChangeLog entries in the current Patcher LogMsg buffer."
@@ -1201,16 +1437,16 @@ When called interactively, use a prefix to override the commit command."
 				       patcher-logmsg-commit-command)))
     (let* ((command
 	    (patcher-command
+	     patcher-project
 	     (replace-in-string
 	      (let (case-fold-search)
 		(replace-in-string patcher-logmsg-commit-command
-				   "%S" (buffer-substring) t))
+				   "%S" (shell-quote-argument
+					 (buffer-substring)) t))
 	      "%s" patcher-logmsg-file-name t)
-	     (if sources
-		 (concat (patcher-files-string change-logs)
-			 " "
-			 sources)
-	       ""))))
+	     (when sources
+	       (append (mapcar #'patcher-file-relative-name change-logs)
+		       sources)))))
       ;; Maybe display the commit command, and make sure the user agrees.
       (when (or (not confirm-commits)
 		(save-window-excursion
@@ -1257,9 +1493,8 @@ Error during commit.  Please fix the problem and type \
 		    (extent (patcher-extent 'patcher-subject-prefix)))
 		(when subject-committed-prefix
 		  (setq subject-committed-prefix
-			(replace-in-string subject-committed-prefix "%n"
-					   (patcher-project-name
-					    patcher-project)))
+			(patcher-substitute-name patcher-project
+						 subject-committed-prefix))
 		  (when extent
 		    (goto-char (extent-start-position extent))
 		    (delete-region (point) (extent-end-position extent)))
@@ -1274,8 +1509,8 @@ Error during commit.  Please fix the problem and type \
 	      (forward-line 1)
 	      (let ((notice (patcher-project-option patcher-project
 			      :committed-notice)))
-		(and notice (> (length notice) 0)
-		     (insert notice "\n"))))
+		(when (> (length notice) 0)
+		  (insert notice "\n"))))
 	    ))
 	;; Bury the log message (see above).  Remove the log message window
 	;; and display the output buffer.
@@ -1292,19 +1527,20 @@ This is done conforming to the :log-message-items project option."
   (let ((items (patcher-project-option patcher-project :log-message-items))
 	(edit-log-message (patcher-project-option patcher-project
 			    :edit-log-message))
-	separator)
+	inserted)
     (dolist (item items)
       (cond ((eq item 'subject)
-	     (patcher-logmsg-insert-subject)
-	     (setq separator t))
+	     (when inserted (insert "\n\n"))
+	     (setq inserted (patcher-logmsg-insert-subject)))
 	    ((eq item 'compressed-change-logs)
+	     (when inserted (insert "\n\n"))
 	     (patcher-logmsg-insert-compressed-change-logs)
-	     (setq separator t))
+	     (setq inserted t))
 	    ((eq item 'change-logs)
-	     (patcher-logmsg-insert-change-logs separator))
+	     (when inserted (insert "\n\n"))
+	     (patcher-logmsg-insert-change-logs inserted))
 	    (t
-	     (patcher-error "invalid log message item: %s" item)))
-      (insert "\n"))
+	     (patcher-error "invalid log message item: %s" item))))
     (goto-char (point-min))
     (if edit-log-message
 	(patcher-message "\
@@ -1363,10 +1599,10 @@ doing.
 
 (make-variable-buffer-local
  (defvar patcher-sources nil
-   ;; String containing files/directories command-line specification for the
-   ;; diff command (it will be appended to it). This variable is needed
-   ;; because the user has the ability to override the project's files by
-   ;; calling `patcher-mail-subproject' instead of `patcher-mail'.
+   ;; List of files/directories command-line specification for the diff
+   ;; command. This variable is needed because the user has the ability to
+   ;; override the project's files by calling `patcher-mail-subproject'
+   ;; instead of `patcher-mail'.
    ))
 
 (make-variable-buffer-local
@@ -1627,13 +1863,11 @@ project option"
   ;; succeeded, and create the patcher-diff extent.
   (patcher-save-buffers (patcher-files-buffers patcher-change-logs))
   (let ((command
-	 (patcher-command patcher-diff-command
-			  (if patcher-sources
-			      (concat (patcher-files-string
-				       patcher-change-logs)
-				      " "
-				      patcher-sources)
-			    "")))
+	 (patcher-command patcher-project patcher-diff-command
+			  (when patcher-sources
+			    (append (mapcar #'patcher-file-relative-name
+					    patcher-change-logs)
+				    patcher-sources))))
 	(buffer (patcher-process-output-buffer)))
     (patcher-with-progression "Generating global diff"
       (patcher-call-process command buffer))
@@ -1641,7 +1875,7 @@ project option"
     (when (patcher-parse-region nil nil buffer)
       (display-buffer buffer t)
       (patcher-error "\
-Error during diff. Please fix the problem and type \
+Error during diff.  Please fix the problem and type \
 \\[patcher-generate-diff] to try again."))
     (patcher-insert-diff buffer)
     ))
@@ -1658,13 +1892,12 @@ Error during diff. Please fix the problem and type \
 	  (let ((extent
 		 (patcher-change-log-extent change-log (current-buffer)))
 		(beg (point)))
-	    ;; Force forward slashes (for native Windows). -- APA
 	    (insert "\n")
-	    (and prologue (> (length prologue) 0)
-		 (insert (replace-in-string prologue "%f"
-					    (patcher-file-relative-name
-					     (buffer-file-name change-log)))
-			 "\n\n"))
+	    (when (> (length prologue) 0)
+	      (insert (replace-in-string prologue "%f"
+					 (patcher-file-relative-name
+					  (buffer-file-name change-log)))
+		      "\n\n"))
 	    (insert (extent-string extent))
 	    (set-extent-properties (make-extent beg (point))
 	      `(start-open t patcher-change-log
@@ -1680,7 +1913,7 @@ Error during diff. Please fix the problem and type \
     (when function
       (let ((name (patcher-project-name patcher-project))
 	    (change-log-files (patcher-files-string patcher-change-logs))
-	    (change-log-diff (patcher-command command "")))
+	    (change-log-diff (patcher-command patcher-project command)))
 	(funcall function 'change-logs))
       )))
 
@@ -1692,13 +1925,14 @@ Error during diff. Please fix the problem and type \
   (let ((buffer (patcher-process-output-buffer)))
     (patcher-with-progression "Generating the ChangeLogs diff"
       (patcher-call-process
-       (patcher-command command (patcher-files-string patcher-change-logs))
+       (patcher-command patcher-project command
+			(patcher-files-string patcher-change-logs))
        buffer))
     (patcher-run-after-diff-hook buffer)
     (when (patcher-parse-region nil nil buffer)
       (display-buffer buffer t)
       (patcher-error "\
-Error during diff. Please fix the problem and type \
+Error during diff.  Please fix the problem and type \
 \\[patcher-insert-change-logs] to try again."))
     ;; #### FIXME: maybe check that all changelogs are diff'ed (meaning the
     ;; user has not forgotten to update one of them).
@@ -1756,7 +1990,7 @@ Error during diff. Please fix the problem and type \
   (save-excursion
     (let ((diff-extent (patcher-extent 'patcher-diff))
 	  (errors 0)
-	  change-log cmd beg end)
+	  change-log beg end)
       ;; #### Don't forget to start-close the diff extent !! A ChangeLog could
       ;; appear at the beginning of the diff.
       (set-extent-property diff-extent 'start-open nil)
@@ -1766,12 +2000,12 @@ Error during diff. Please fix the problem and type \
 	  ;; instead of deleting and recreating it, map(car)-extents goes into
 	  ;; an infinite loop, on all extents over and over again.
 	  (setq change-log (extent-property extent 'patcher-change-log))
-	  (setq cmd (patcher-command command
-				     (patcher-file-relative-name change-log)))
 	  (goto-char (extent-start-position extent))
 	  (setq beg (point-marker))
 	  (patcher-delete-extent-and-region extent)
-	  (patcher-call-process cmd)
+	  (patcher-call-process
+	   (patcher-command patcher-project command
+			    (patcher-file-relative-name change-log)))
 	  (setq end (point-marker))
 	  (patcher-run-after-diff-hook (current-buffer) beg end)
 	  (setq extent (make-extent beg end))
@@ -1795,11 +2029,16 @@ Please type \\[patcher-insert-change-logs] to try again."))
     (when function
       (let ((extent (patcher-extent 'patcher-diff))
 	    (name (patcher-project-name patcher-project))
-	    (source-diff (patcher-command patcher-diff-command ""))
+	    (source-diff
+	     (patcher-command patcher-project patcher-diff-command))
+	    ;; #### NOTE: maybe passing a list instead of a string would be
+	    ;; better. I won't break backward compatibility though, at least
+	    ;; not before a major release.
 	    (source-files (patcher-files-string (patcher-sources)))
 	    (change-log-files (patcher-files-string patcher-change-logs))
-	    (change-log-diff (and (stringp command)
-				  (patcher-command command ""))))
+	    (change-log-diff
+	     (and (stringp command)
+		  (patcher-command patcher-project command))))
 	(set-extent-property extent 'start-open nil)
 	(save-excursion
 	  (goto-char patcher-diff-marker)
@@ -1813,9 +2052,9 @@ Please type \\[patcher-insert-change-logs] to try again."))
   ;; be deduced from the variable `patcher-sources', even when set, because it
   ;; might contain directory specifications).
   (patcher-with-progression "Diff'ing the project"
-    (patcher-call-process (patcher-command patcher-diff-command
-					   patcher-sources)
-			  buffer))
+    (patcher-call-process
+     (patcher-command patcher-project patcher-diff-command patcher-sources)
+     buffer))
   (patcher-run-after-diff-hook buffer)
   (when (patcher-parse-region nil nil buffer)
     (display-buffer buffer t)
@@ -1836,15 +2075,15 @@ Please fix the problem and type \\[patcher-generate-diff] to try again."))
 
 (defun patcher-change-logs-diff-error ()
   (patcher-error "\
-Patcher has detected a ChangeLog diff. This can mean two things:
+Patcher has detected a ChangeLog diff.  This can mean two things:
 
 - your project might be out of date (someone else has modified the ChangeLog
-  file in the meantime. You should then update your project before running
+  file in the meantime.  You should then update your project before running
   Patcher.
 
-- you have spurious ChangeLog entries. This happens for instance when you have
+- you have spurious ChangeLog entries.  This happens for instance when you have
   filled the ChangeLogs files manually, but Patcher is supposed to do so (the
-  :change-log-updating project option is 'automatic). You should then clean up
+  :change-log-updating project option is 'automatic).  You should then clean up
   your ChangeLog file before running Patcher."))
 
 (defun patcher-generate-diff-1 ()
@@ -2030,7 +2269,7 @@ invalid `change-logs-appearance' option: %s" appearance)))
 			(not (equal (patcher-change-logs buffer)
 				    patcher-change-logs)))
 	       (patcher-error "\
-Some ChangeLog files are not updated. \
+Some ChangeLog files are not updated.  \
 Please update them before running Patcher."))
 	     (cond ((eq appearance 'verbatim)
 		    ;; #### NOTE: when ChangeLog entries are part of the diff,
@@ -2152,7 +2391,7 @@ To commit your changes, type \\[patcher-commit-change]."))
 		      (patcher-error "Please generate the diff first."))
 		  (let* ((extent (patcher-extent 'patcher-change-logs))
 			 (do-it (or (not extent) (y-or-n-p "\
-ChangeLog entries already inserted. Replace ? "))))
+ChangeLog entries already inserted.  Replace ? "))))
 		    (when do-it
 		      (patcher-delete-extent-and-region extent)
 		      (patcher-insert-change-logs-verbatim)))
@@ -2162,7 +2401,7 @@ ChangeLog entries already inserted. Replace ? "))))
 		      (patcher-error "Please generate the diff first."))
 		  (let* ((extent (patcher-extent 'patcher-change-logs))
 			 (do-it (or (not extent) (y-or-n-p "\
-ChangeLog entries already inserted. Replace ? "))))
+ChangeLog entries already inserted.  Replace ? "))))
 		    (when do-it
 		      (patcher-delete-extent-and-region extent)
 		      (let ((command (patcher-project-option patcher-project
@@ -2183,7 +2422,7 @@ invalid `change-logs-diff-command' option: %s" command))
 		 ((eq appearance 'patch)
 		  (when (or (not (patcher-change-logs))
 			    (y-or-n-p "\
-ChangeLog entries already inserted. Replace ? "))
+ChangeLog entries already inserted.  Replace ? "))
 		    (patcher-delete-extent-and-region
 		     (patcher-extent 'patcher-diff))
 		    (let ((command (patcher-project-option patcher-project
@@ -2383,9 +2622,9 @@ This option affects the behavior of Patcher when you have set the
 			  (and (eq patcher-mail-check-change-logs-insertion
 				   'ask)
 			       (y-or-n-p "\
-You did not insert the ChangeLog entries. Proceed with sending anyway ? ")))))
+You did not insert the ChangeLog entries.  Proceed with sending anyway ? ")))))
 		 (unless proceed (patcher-error "\
-Sending aborted. Please insert the ChangeLogs first."))))
+Sending aborted.  Please insert the ChangeLogs first."))))
 	     )
 	    ((eq appearance 'patch)
 	     (unless (patcher-change-logs)
@@ -2394,9 +2633,9 @@ Sending aborted. Please insert the ChangeLogs first."))))
 			  (and (eq patcher-mail-check-change-logs-insertion
 				   'ask)
 			       (y-or-n-p "\
-You did not insert the ChangeLog entries. Proceed with sending anyway ? ")))))
+You did not insert the ChangeLog entries.  Proceed with sending anyway ? ")))))
 		 (unless proceed(patcher-error "\
-Sending aborted. Please insert the ChangeLogs first."))))
+Sending aborted.  Please insert the ChangeLogs first."))))
 	     )
 	    (t
 	     (patcher-error "invalid `change-logs-appearance' option: %s"
@@ -2408,9 +2647,9 @@ Sending aborted. Please insert the ChangeLogs first."))))
     (let ((proceed (or (null patcher-mail-check-commit-action)
 		       (and (eq patcher-mail-check-commit-action 'ask)
 			    (y-or-n-p "\
-You did not commit your changes. Proceed with sending anyway ? ")))))
+You did not commit your changes.  Proceed with sending anyway ? ")))))
       (unless proceed (patcher-error "\
-Sending aborted. Please commit your changes first.")))
+Sending aborted.  Please commit your changes first.")))
     ))
 
 (defun patcher-after-send (&optional unused)
@@ -2465,10 +2704,11 @@ Used for editing a fake Patcher mail.
 
 (defun patcher-mail-compose-mail (project subject)
   "Prepare a patch-related mail with the `compose-mail' function.
-See also the `mail-user-agent' variable.
 
 This function uses the `:to-address' project option to determine the email
-address for sending the message.  Otherwise, the address is prompted for."
+address for sending the message.  Otherwise, the address is prompted for.
+
+See also the `mail-user-agent' variable."
   (compose-mail (or (patcher-project-option project :to-address)
 		    (read-string "To address: "))
 		subject nil nil nil nil '((patcher-after-send)))
@@ -2521,6 +2761,7 @@ address for sending the message.  Otherwise, the address is prompted for."
 
 (defcustom patcher-mail-run-gnus 'prompt
   "*Whether Patcher should run Gnus.
+
 The 'gnus mailing method of Patcher needs a running Gnus session.
 If Gnus is not running at the time it is needed, Patcher can start
 it (or not) depending on this variable:
@@ -2536,6 +2777,7 @@ See also the function `patcher-mail-gnus'."
 
 (defcustom patcher-mail-run-gnus-other-frame t
   "*Whether Patcher should start Gnus in a new frame.
+
 This is used in case Patcher has to start Gnus by itself \(see the
 variable `patcher-mail-run-gnus').  Possible values are:
 - nil:     start Gnus in the current frame,
@@ -2581,7 +2823,7 @@ buffer).  Otherwise, the group is prompted for."
 	  ((eq patcher-mail-run-gnus t)
 	   (patcher-mail-run-gnus))
 	  ((eq patcher-mail-run-gnus 'prompt)
-	   (if (y-or-n-p "Gnus is not currently running. Start it ? ")
+	   (if (y-or-n-p "Gnus is not currently running.  Start it ? ")
 	       (patcher-mail-run-gnus)
 	     (patcher-error
 	      "The 'gnus mailing method requires a running Gnus session")))
@@ -2602,12 +2844,17 @@ buffer).  Otherwise, the group is prompted for."
 (defun patcher-mail-fake (project subject)
   "Prepare a patch-related fake mail.
 Use this function if you want to do all that Patcher can do, apart from
-sending a real mail. This function generates a fake mail buffer which acts
+sending a real mail.  This function generates a fake mail buffer which acts
 as a standard Patcher mail buffer, apart from the fact that when you type
 \\<patcher-fakemail-mode-map>\\[patcher-fakemail-send] in it, it doesn't
 really send a mail, but just clean things up."
   (let ((buffer (generate-new-buffer "*Patcher Fake Mail*")))
     (switch-to-buffer buffer)
+    ;; #### NOTE: Patcher asks for a subject even with the fakemail method,
+    ;; which is arguable. However, even with a fake mail, one could require
+    ;; log message initialization from a fake subject. We could do something
+    ;; more clever here.
+    (insert "Subject: " subject "\n")
     (patcher-fakemail-mode)
     ))
 
@@ -2616,10 +2863,8 @@ really send a mail, but just clean things up."
   (let ((subject-prefix (patcher-project-option project :subject-prefix))
 	extent)
     ;; Construct the subject, maybe with an extent marking the prefix:
-    (when (and subject-prefix (> (length subject-prefix) 0))
-      (setq subject-prefix
-	    (replace-in-string subject-prefix "%n"
-			       (patcher-project-name project)))
+    (when (> (length subject-prefix) 0)
+      (setq subject-prefix (patcher-substitute-name project subject-prefix))
       (setq extent (make-extent 0 (length subject-prefix) subject-prefix))
       (set-extent-properties extent
 	'(detachable nil duplicable t patcher-subject-prefix t)))
@@ -2635,13 +2880,33 @@ really send a mail, but just clean things up."
      project subject))
   (push (cons (buffer-name) (current-buffer)) patcher-instances)
   (patcher-minor-mode t)
-  (cd (patcher-project-directory project))
   (setq patcher-project project)
-  (setq patcher-sources files)
+  (let ((command-directory
+	 (patcher-project-option patcher-project :command-directory)))
+    (if command-directory
+	(let ((project-directory (patcher-project-directory project)))
+	  (setq command-directory
+		(expand-file-name command-directory project-directory))
+	  (cd command-directory)
+	  (when files (setq files (split-string files)))
+	  (setq patcher-sources
+		(if (not files)
+		    (list (patcher-file-relative-name
+			   project-directory command-directory 'raw))
+		  (mapcar
+		   (lambda (file)
+		     (patcher-file-relative-name
+		      (expand-file-name file project-directory)
+		      command-directory 'raw))
+		   files)))
+	  )
+      ;; else: (null command-directory)
+      (cd (patcher-project-directory project))
+      ))
   (setq patcher-diff-command (patcher-project-option project :diff-command))
   (let ((mail-prologue (patcher-project-option project :mail-prologue)))
-    (and mail-prologue (> (length mail-prologue) 0)
-	 (insert "\n" mail-prologue)))
+    (when (> (length mail-prologue) 0)
+      (insert "\n" mail-prologue)))
   (save-excursion
     (insert "\n\n")
     (when (patcher-project-option project :change-logs-updating)
@@ -2702,23 +2967,18 @@ overlap."
 	  (sbj (read-string
 		"Subject: "
 		(let ((s (patcher-project-option prj :subject)))
-		  (and s
-		       (> (length s) 0)
-		       (replace-in-string s "%n"
-					  (patcher-project-name prj))))
+		  (when (> (length s) 0)
+		    (patcher-substitute-name prj s)))
 		patcher-subjects-history))
 	  (dir (patcher-project-directory prj))
 	  (fls (let ((default-directory (file-name-as-directory dir)))
 		 (or (let ((f (patcher-project-option prj :files)))
-		       (and f (read-shell-command "Files: "
-						  (concat
-						   (mapconcat 'identity f " ")
-						   " ")
+		       (and f (read-shell-command "Files: " (concat f " ")
 						  nil f)))
 		     (let* ((default-file (and (buffer-file-name)
 					       (patcher-file-relative-name
 						(buffer-file-name)
-						dir t)))
+						dir 'raw)))
 			    (default-file
 			      ;; If the file is not actually underneath the
 			      ;; project, then don't suggest it as a
@@ -2765,16 +3025,13 @@ overlap."
 	  (sbj (read-string
 		"Subject: "
 		(let ((s (patcher-project-option prj :subject)))
-		  (and s
-		       (> (length s) 0)
-		       (replace-in-string s "%n"
-					  (patcher-project-name prj))))
+		  (when (> (length s) 0)
+		    (patcher-substitute-name prj s)))
 		patcher-subjects-history)))
      (list prj sbj current-prefix-arg)))
-  (let ((files (patcher-project-option project :files)))
-    (and files (setq files (mapconcat 'identify files " ")))
-    (patcher-mail-1 project subject files (and (interactive-p) arg))
-    ))
+  (patcher-mail-1 project subject (patcher-project-option project :files)
+		  (and (interactive-p) arg))
+  )
 
 (provide 'patcher)
 
