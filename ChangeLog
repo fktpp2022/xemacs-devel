@@ -1,3 +1,7 @@
+2002-05-20  Steve Youngs  <youngs@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.44 released.
+
 2002-05-17  Adrian Aichner  <adrian@xemacs.org>
 
 	* Makefile (TEXI_FILES): New.
