@@ -13,7 +13,7 @@
    filename FILENAME
    md5sum MD5SUM
    size SIZE
-   provides (docref eldoc elp find-func hide-copyleft ielm regexp-opt trace)
+   provides (checkdoc docref eldoc elp eval-expr find-func hide-copyleft ielm patcher pp trace)
    requires (REQUIRES)
    type single
 ))
