@@ -267,6 +267,19 @@
 (defun trace-is-traced (function)
   (ad-find-advice function 'around trace-advice-name))
 
+;; shamelessly stolen from find-func
+(defun trace-function-read (prompt)
+  "Read and return an interned function symbol.
+Default to the one near point."
+  (let* ((symb (function-at-point))
+	 (enable-recursive-minibuffers t)
+	 (val (completing-read
+	       (format prompt
+		       (if symb (format " (default %s)" symb) ""))
+	       obarray 'fboundp t nil 'function-history)))
+    (if (equal val "") symb (intern val))))
+
+
 ;;;###autoload
 (defun trace-function (function &optional buffer)
   "Traces FUNCTION with trace output going to BUFFER.
@@ -278,7 +291,7 @@ Do not use this to trace functions that switch buffers or do any other
 display oriented stuff, use `trace-function-background' instead."
   (interactive
    (list
-    (intern (completing-read "Trace function: " obarray 'fboundp t))
+    (trace-function-read "Trace function%s: ")
     (read-buffer "Output to buffer: " trace-buffer)))
   (trace-function-internal function buffer nil))
 
@@ -292,8 +305,7 @@ there might be!! Trace output will quietly go to BUFFER without changing
 the window or buffer configuration at all."
   (interactive
    (list
-    (intern
-     (completing-read "Trace function in background: " obarray 'fboundp t))
+    (trace-function-read "Trace function in background%s: ")
     (read-buffer "Output to buffer: " trace-buffer)))
   (trace-function-internal function buffer t))
 

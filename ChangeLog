@@ -1,3 +1,9 @@
+1998-09-28  Christoph Wedler  <wedler@fmi.uni-passau.de>
+
+	* trace.el (trace-function-read): New function.
+	(trace-function): Use it.
+	(trace-function-background): Use it.
+
 1999-05-28  Karl M. Hegbloom  <karlheg@debian.org>
 
 	* hide-copyleft.el: Get rid of `more-copylefts-to-hide', and just
