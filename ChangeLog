@@ -1,3 +1,13 @@
+1998-07-14  Jens-Ulrik Petersen  <petersen@kurims.kyoto-u.ac.jp>
+
+	* find-func.el: Version 0.22 released.
+	(find-function-search-for-symbol): Put error sexp into simplier
+	`format' format.
+	(find-function-do-it): Fixed problem when a symbol in current
+	buffer found in other-window.
+	Added `help-mode-map' key bindings to `find-function-at-point' and 
+	`find-variable-at-point' that used to be in "help".
+
 1998-06-15  Jens-Ulrik Petersen  <petersen@kurims.kyoto-u.ac.jp>
 
 	* find-func.el: Version 0.21 released.

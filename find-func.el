@@ -4,10 +4,10 @@
 
 ;; Author: Jens Petersen <petersen@kurims.kyoto-u.ac.jp>
 ;; Maintainer: petersen@kurims.kyoto-u.ac.jp
-;; Keywords: emacs-lisp, functions
+;; Keywords: emacs-lisp, functions, variables
 ;; Created: 97/07/25
 ;; URL: <http://www.kurims.kyoto-u.ac.jp/~petersen/xemacs/>
-;; Version: 0.21
+;; Version: 0.22
 
 ;; $Id$
 
@@ -60,8 +60,8 @@
 
 ;;; Problems:
 ;;
-;; o `find-function-other-{frame,window}' is not quite right when the
-;; function is in the current buffer (an XEmacs bug?).
+;; o `find-function-other-frame' is not quite right when the
+;; function is in the current buffer.
 ;;
 
 ;;;; Code:
@@ -74,18 +74,6 @@
   "Finds the definition of the Emacs Lisp symbol near point."
 ;;   :prefix "find-function"
   :group 'lisp)
-
-;; (defcustom find-function-method-function 'switch-to-buffer-other-window 
-;;   "The default function used to display the buffer of the definition.
-;; 
-;; Can be for example `switch-to-buffer', `switch-to-buffer-other-window' 
-;; (default), `switch-to-buffer-other-frame', or another function that
-;; takes a buffer as argument."
-;;   :type '(choice (const switch-to-buffer)
-;; 		 (const switch-to-buffer-other-window)
-;; 		 (const switch-to-buffer-other-frame)
-;;                  (function))
-;;   :group 'find-function)
 
 (defcustom find-function-regexp
   "^\\s-*(def[^cgv\W]\\w+\\*?\\s-+%s\\(\\s-\\|$\\)"
@@ -136,7 +124,7 @@ See the functions `find-function' and `find-variable'."
 If VARIABLE-P is nil, `find-function-regexp' is used, otherwise
 `find-variable-regexp' is used."
   (if (null library)
-      (error (format "Don't know where `%s' is defined" symbol)))
+      (error "Don't know where `%s' is defined" symbol))
   (if (string-match "\\.el\\(c\\)\\'" library)
       (setq library (substring library 0 (match-beginning 1))))
   (let* ((path find-function-source-path)
@@ -248,17 +236,21 @@ centered according to the variable `find-function-recenter-line'.
 See also `find-function-after-hook'.
 
 Point is saved in the buffer if it is one of the current buffers."
-  (let ((orig-point (point))
-	(orig-buffers (buffer-list))
-	(buffer-point (funcall (if variable-p
-				   'find-variable-noselect
-				 'find-function-noselect)
-			       symbol)))
+  (let* ((orig-point (point))
+	 (orig-buf (window-buffer))
+	 (orig-buffers (buffer-list))
+	 (buffer-point (save-excursion
+			 (funcall (if variable-p
+				      'find-variable-noselect
+				    'find-function-noselect)
+				  symbol)))
+	 (new-buf (car buffer-point))
+	 (new-point (cdr buffer-point)))
     (when buffer-point
-      (funcall switch-fn (car buffer-point))
-      (when (memq (car buffer-point) orig-buffers)
+      (when (memq new-buf orig-buffers)
 	(push-mark orig-point))
-      (goto-char (cdr buffer-point))
+      (funcall switch-fn new-buf)
+      (goto-char new-point)
       (recenter find-function-recenter-line)
       (run-hooks find-function-after-hook))))
 
@@ -376,6 +368,8 @@ Point is saved if FUNCTION is in the current buffer."
 ;;;###autoload(define-key ctl-x-map "V" 'find-variable)
 ;;;###autoload(define-key ctl-x-4-map "V" 'find-variable-other-window)
 ;;;###autoload(define-key ctl-x-5-map "V" 'find-variable-other-frame)
+;;;###autoload(define-key help-mode-map "F" 'find-function-at-point)
+;;;###autoload(define-key help-mode-map "V" 'find-variable-at-point)
 
 (provide 'find-func)
 
