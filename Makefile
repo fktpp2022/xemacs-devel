@@ -24,7 +24,7 @@ AUTHOR_VERSION =
 MAINTAINER = XEmacs Development Team <xemacs-beta@xemacs.org>
 PACKAGE = xemacs-devel
 PKG_TYPE = single-file
-REQUIRES = xemacs-base ispell mail-lib gnus
+REQUIRES = xemacs-base ispell mail-lib gnus rmail tm apel
 CATEGORY = standard
 
 ELCS = bench.elc checkdoc.elc docref.elc eldoc.elc elp.elc eval-expr.elc \

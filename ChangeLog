@@ -1,3 +1,8 @@
+2002-12-17  Jerry James  <james@xemacs.org>
+
+	* Makefile (REQUIRES): Add rmail, tm, and apel due to transitive
+	dependencies on gnus.
+
 2002-12-07  Ben Wing  <ben@xemacs.org>
 
 	* profile.el (profile-results): s/if-boundp/if (boundp)/
