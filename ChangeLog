@@ -1,3 +1,7 @@
+2000-03-05  Martin Buchholz  <martin@xemacs.org>
+
+	* profile.el (compile-and-profile): New.
+
 2000-05-28  Jim Radford  <radford@robotics.caltech.edu>
 
 	* find-func.el (find-function-noselect): Aliased builtins can now
