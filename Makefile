@@ -19,7 +19,7 @@
 
 # This XEmacs package contains independent single file lisp packages
 
-VERSION = 1.33
+VERSION = 1.34
 AUTHOR_VERSION =
 MAINTAINER = XEmacs Development Team <xemacs-beta@xemacs.org>
 PACKAGE = xemacs-devel
@@ -30,7 +30,7 @@ CATEGORY = standard
 ELCS = bench.elc checkdoc.elc docref.elc eldoc.elc elp.elc eval-expr.elc \
 	find-func.elc find-gc.elc hide-copyleft.elc ielm.elc \
 	lisp-file-db.elc patcher.elc profile.elc pretty-print.elc \
-	reposition.elc trace.elc 
+	reposition.elc trace.elc ibuffer.elc
 
 include ../../XEmacs.rules
 
