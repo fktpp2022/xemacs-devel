@@ -1,3 +1,7 @@
+1998-03-09  SL Baur  <steve@altair.xemacs.org>
+
+	* hide-copyleft.el: restored.
+
 1998-03-03  Markus Linnala  <maage@cs.tut.fi>
 
 	* find-gc.el (trace-call-tree): Use make to make RTL's.
