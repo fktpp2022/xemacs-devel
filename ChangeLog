@@ -1,41 +1,13 @@
+2004-11-22  Norbert Koch  <viteno@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.67 released.
+
 2004-11-13  Ben Wing  <ben@xemacs.org>
 
 	* profile.el:
 	* profile.el (profile):
 	* profile.el (toggle-profiling): New.
 	Add toggle-profiling.
-
-2004-11-09  Ben Wing  <ben@xemacs.org>
-
-	* patcher.el:
-	* patcher.el (defvar):
-	* patcher.el (patcher-diff-base):
-	* patcher.el (patcher-after-send):
-	Keep track of whether we loaded a ChangeLog and hence can kill it.
-
-	* patcher.el (patcher-generate-change-logs):
-	Move point to the beginning of the inserted entry so that it's sure
-	to be visible.  Clean up code and use save-restriction.
-	
-2004-11-07  Ben Wing  <ben@xemacs.org>
-
-	* patcher.el (patcher-mail-compose-mail):
-	Fix grammar in doc.
-	
-	* patcher.el (patcher-mail-1):
-	Extent should be detachable, otherwise subject-prefix extents
-	may sit around from the previous mail message and screw things up.
-
-2004-11-04  Ben Wing  <ben@xemacs.org>
-
-	* patcher.el (patcher-logmsg-commit):
-	buffer -> output-buffer for clarity.
-	run substitute-command-keys in the right buffer.
-
-2004-11-02  Ben Wing  <ben@xemacs.org>
-
-	* patcher.el: Put the default file argument for Files: in the
-		buffer itself rather than just as a default.
 
 2004-11-09  Norbert Koch  <viteno@xemacs.org>
 
