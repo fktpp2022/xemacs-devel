@@ -1,3 +1,38 @@
+2004-11-27  Didier Verna  <didier@lrde.epita.fr>
+
+	* Patcher 3.7 is released.
+
+2004-11-15  Didier Verna  <didier@xemacs.org>
+
+	* patcher.el (patcher-change-logs-loaded-by-us): Remove.
+	* patcher.el (patcher-change-logs): Turn into an alist.
+	* patcher.el (patcher-file-relative-name): Handle list as well as
+	string argument.
+	* patcher.el (patcher-files-string): Ditto.
+	* patcher.el (patcher-files-buffers): Ditto.
+	* patcher.el (patcher-diff-base): Handle `patcher-change-logs' as
+	an alist.
+	* patcher.el (patcher-generate-diff-1): Ditto.
+	* patcher.el (patcher-after-send): Ditto. Use it instead of
+	`patcher-change-logs-loaded-by-us'.
+
+2004-11-15  Didier Verna  <didier@xemacs.org>
+
+	From Ben Wing <ben@xemacs.org>
+	* patcher.el (patcher-generate-change-logs): Move point to the
+	beginning of the inserted entry so that it's sure to be visible.
+	Clean up code and use save-restriction.
+
+	* patcher.el (patcher-diff-base):
+	* patcher.el (patcher-after-send): Keep track of whether we loaded
+	a ChangeLog and hence can kill it.
+
+2004-11-15  Didier Verna  <didier@xemacs.org>
+
+	* patcher.el (patcher-mail-message): Remove (bogus) send-action
+	argument to message-mail call. It is handled by
+	message-exit-actions below.
+
 2004-11-23  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.68 released.

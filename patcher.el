@@ -25,6 +25,7 @@
 ;; along with this program; if not, write to the Free Software
 ;; Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
+
 ;;; Commentary:
 
 ;; Contents management by FCM version 0.1.
@@ -34,7 +35,7 @@
 ;; building, reporting and committing patches, as well as in handling the
 ;; corresponding ChangeLog entries, for example by creating skeletons.
 
-;; Patcher is now fully documented. Please refer to the documentation for
+;; Patcher is fully documented. Please refer to the documentation for
 ;; information on how to use it. All user options can be found in the
 ;; "Patcher" Custom group.
 
@@ -116,15 +117,8 @@
 
 
 ;; Thanks to these people for their suggestions, testing and contributions:
-
-;; Adrian Aichner      <adrian@xemacs.org>,
-;; Ben Wing            <ben@xemacs.org>,
-;; Karl Pflasterer     <sigurd@12move.de>
-;; Malcolm Purvis      <malcolmpurvis@optushome.com.au>
-;; Norbert Koch        <nk@viteno.net>
-;; Raphael Poss        <poss_r@epita.fr>
-;; Stephen J. Turnbull <stephen@xemacs.org>
-;; Steve Youngs        <youngs@xemacs.org>,
+;; Adrian Aichner, Ben Wing, Karl Pflasterer, Malcolm Purvis, Norbert Koch,
+;; Raphael Poss, Stephen J. Turnbull, Steve Youngs.
 
 
 ;;; Code:
@@ -174,9 +168,9 @@
 ;; ===========================================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-3-6")
+(defconst patcher-prcs-major-version "version-3-7")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
-(defconst patcher-prcs-minor-version "3")
+(defconst patcher-prcs-minor-version "1")
 (defconst patcher-version
   (let ((level patcher-prcs-minor-version)
 	major minor status)
@@ -229,6 +223,10 @@
 (defsubst patcher-file-relative-name (file &optional dir raw)
   ;; Construct a filename from FILE relative to DIR (default directory if not
   ;; given). Unless RAW is given, force unix syntax
+  ;; #### NOTE: FILE may be either a string (a file name), or a list such as
+  ;; #### patcher-change-logs elements, whose car must then be the file name
+  ;; #### in question.
+  (and (listp file) (setq file (car file)))
   (let ((directory-sep-char (if raw directory-sep-char ?/)))
     (or dir (setq dir default-directory))
     (file-relative-name (expand-file-name file (expand-file-name dir))
@@ -236,16 +234,21 @@
     ))
 
 (defsubst patcher-files-string (files)
-  ;; Convert FILES (a list of file names) to a string of relative file names.
-  ;; Unless RAW is given, force unix syntax.
+  ;; Convert FILES to a string of relative file names. Unless RAW is given,
+  ;; force unix syntax.
+  ;; #### NOTE: FILES may be either a list of strings (file names), or a list
+  ;; #### such as the one in patcher-change-logs.
   (mapconcat 'patcher-file-relative-name  files " "))
 
 (defun patcher-files-buffers (files &optional find)
   ;; Find a buffer visiting each file in FILES, and return a list of
   ;; corresponding buffers. Skip files that are not visited, unless optional
   ;; argument FIND is non nil. In that case, visit the file.
+  ;; #### NOTE: FILES may be either a list of strings (file names), or a list
+  ;; #### such as the one in patcher-change-logs.
   (let (buffer buffers)
     (dolist (file files buffers)
+      (and (listp file) (setq file (car file)))
       (setq buffer (or (get-file-buffer file)
 		       (and find (find-file-noselect file))))
       (when buffer (push buffer buffers)))
@@ -1647,7 +1650,9 @@ doing.
 (make-variable-buffer-local
  (defvar patcher-change-logs nil
    ;; List of ChangeLog absolute file names. This is computed after the
-   ;; initial diff by `patcher-generate-first-diff'.
+   ;; initial diff by `patcher-diff-base'. Each element is a list of the form
+   ;; (FILENAME . LOADED). LOADED is a boolean indicating whether we loaded
+   ;; the file ourselves, and hence can kill it once we're done.
    ))
 
 (make-variable-buffer-local
@@ -1731,36 +1736,40 @@ doing.
 (defun patcher-generate-change-logs (&optional min max buffer)
   ;; Generate ChangeLog skeletons based on the diff between MIN and MAX in
   ;; BUFFER. Defaults to point min, point max and current buffer respectively.
-  (with-current-buffer (or buffer (current-buffer))
-    (patcher-with-progression "Generating ChangeLog skeletons"
-      (narrow-to-region (or min (point-min)) (or max (point-max)))
-      (require 'add-log)
-      (patch-to-change-log
-       default-directory
-       :my-name (patcher-project-option patcher-project
-		  :change-logs-user-name)
-       :my-email (patcher-project-option patcher-project
-		   :change-logs-user-mail)
-       :keep-source-files (not (patcher-project-option patcher-project
-				 :kill-source-files-after-diffing))
-       :extent-property 'patcher
-       ;; Check `patcher-mail-buffer' first because if that is non nil, we're
-       ;; in an auxiliary buffer. Otherwise, we're in a Patcher mail one.
-       :extent-property-value (or patcher-mail-buffer (current-buffer)))
-      (widen))
-    ;; patch-to-change-log has the unfortunate side effect of burying all
-    ;; the ChangeLog buffers when it's done.  this is exactly the opposite
-    ;; of what we want, since once the ChangeLogs have been generated, the
-    ;; next step is to go visit them.  so put them (in order!) directly
-    ;; below the current buffer.
-    (let ((topbuf (car (buffer-list))))
-      (dolist (x (patcher-files-buffers
-		  (symbol-value-in-buffer
-		   'patcher-change-logs
-		   (or patcher-mail-buffer (current-buffer)))))
-	(bury-buffer x topbuf))
-      (bury-buffer topbuf (car (buffer-list))))
-    ))
+  ;; Check `patcher-mail-buffer' first because if that is non nil, we're
+  ;; in an auxiliary buffer. Otherwise, we're in a Patcher mail one.
+  (let ((mailbuf (or patcher-mail-buffer (current-buffer))))
+    (with-current-buffer (or buffer (current-buffer))
+      (patcher-with-progression "Generating ChangeLog skeletons"
+	(save-restriction
+	  (require 'add-log)
+	  (narrow-to-region (or min (point-min)) (or max (point-max)))
+	  (patch-to-change-log
+	   default-directory
+	   :my-name (patcher-project-option patcher-project
+					    :change-logs-user-name)
+	   :my-email (patcher-project-option patcher-project
+					     :change-logs-user-mail)
+	   :keep-source-files
+	   (not (patcher-project-option patcher-project
+					:kill-source-files-after-diffing))
+	   :extent-property 'patcher
+	   :extent-property-value mailbuf)))
+      ;; patch-to-change-log has the unfortunate side effect of burying all
+      ;; the ChangeLog buffers when it's done. This is exactly the opposite of
+      ;; what we want, since once the ChangeLogs have been generated, the next
+      ;; step is to go visit them. so put them (in order!) directly below the
+      ;; current buffer.
+      (let ((topbuf (car (buffer-list))))
+	(dolist (x (patcher-files-buffers
+		    (symbol-value-in-buffer 'patcher-change-logs mailbuf)))
+	  (bury-buffer x topbuf)
+	  ;; window-start ends up past the newly inserted entry, so fix that.
+	  (with-current-buffer x
+	    (let ((ex (patcher-extent 'patcher mailbuf)))
+	      (and ex (goto-char (extent-start-position ex))))))
+	(bury-buffer topbuf (car (buffer-list))))
+      )))
 
 (defun patcher-ungenerate-change-logs ()
   ;; Delete ChangeLog skeletons created by a former call to
@@ -2084,7 +2093,7 @@ Please type \\[patcher-insert-change-logs] to try again."))
 (defun patcher-diff-base (buffer)
   ;; Create the initial diff and deduce the ChangeLog files (these files can't
   ;; be deduced from the variable `patcher-sources', even when set, because it
-  ;; might contain directory specifications).
+  ;; might contain directory specifications).  No return value.
   (patcher-with-progression "Diff'ing the project"
     (patcher-call-process
      (patcher-command patcher-project patcher-diff-command patcher-sources)
@@ -2104,8 +2113,9 @@ Please fix the problem and type \\[patcher-generate-diff] to try again."))
 	     (change-log (with-temp-buffer
 			   (cd (file-name-directory file))
 			   (find-change-log))))
-	(or (member change-log patcher-change-logs)
-	    (push change-log patcher-change-logs))))))
+	(unless (assoc change-log patcher-change-logs)
+	  (push (cons change-log (not (get-file-buffer change-log)))
+		patcher-change-logs))))))
 
 (defun patcher-change-logs-diff-error ()
   (patcher-error "\
@@ -2301,7 +2311,7 @@ invalid `change-logs-appearance' option: %s" appearance)))
 	     (patcher-diff-base buffer)
 	     (when (and (not patcher-sources)
 			(not (equal (patcher-change-logs buffer)
-				    patcher-change-logs)))
+				    (mapcar 'car patcher-change-logs))))
 	       (patcher-error "\
 Some ChangeLog files are not updated.  \
 Please update them before running Patcher."))
@@ -2694,7 +2704,11 @@ Sending aborted.  Please commit your changes first.")))
 	  :kill-change-logs-after-sending)
     (let ((buffers (patcher-files-buffers patcher-change-logs)))
       (patcher-save-buffers buffers)
-      (mapcar #'kill-buffer buffers)))
+      (dolist (b buffers)
+	(let ((ac (assoc (buffer-file-name b) patcher-change-logs)))
+	  (when (or (not ac) ;; ??????
+		    (cdr ac))
+	    (kill-buffer b))))))
   (when patcher-logmsg-buffer
     (kill-buffer patcher-logmsg-buffer))
   ;; #### Implement kill-source-files-after-sending here.
@@ -2803,11 +2817,9 @@ address for sending the message.  Otherwise, the address is prompted for."
   (patcher-with-mail-parameters project
     (message-mail (or (patcher-project-option project :to-address)
 		      (read-string "To address: "))
-		  subject nil nil nil nil '(patcher-after-send)))
-  ;; #### FIXME: There appears to be a bug in message.el: message-mail
-  ;; completely ignores the `send-actions' argument! So we need to set the
-  ;; value ourselves. `message-exit-actions' seems more appropriate than
-  ;; `message-send-actions'.
+		  subject))
+  ;; `message-exit-actions' is probably more appropriate than
+  ;; `message-send-actions' to perform the cleanup.
   (push '(patcher-after-send) message-exit-actions)
   (add-local-hook 'message-send-hook 'patcher-before-send))
 
@@ -2892,6 +2904,8 @@ buffer).  Otherwise, the group is prompted for."
     (message-goto-subject)
     (insert subject)
     (message-goto-body)
+    ;; `message-exit-actions' is probably more appropriate than
+    ;; `message-send-actions' to perform the cleanup.
     (push '(patcher-after-send) message-exit-actions))
   (add-local-hook 'message-send-hook 'patcher-before-send))
 
