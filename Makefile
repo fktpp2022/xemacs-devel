@@ -29,8 +29,8 @@ CATEGORY = libs
 
 ELCS = bench.elc checkdoc.elc docref.elc eldoc.elc elp.elc eval-expr.elc \
 	find-func.elc find-gc.elc hide-copyleft.elc ielm.elc \
-	lisp-file-db.elc profile.elc pretty-print.elc reposition.elc \
-	trace.elc
+	lisp-file-db.elc patcher.elc profile.elc pretty-print.elc \
+	reposition.elc trace.elc 
 
 include ../../XEmacs.rules
 

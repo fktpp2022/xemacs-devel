@@ -125,7 +125,7 @@ back to where you came from."
   (setq major-mode 'docref-mode)
   (setq mode-name "Docref")
   (use-local-map docref-mode-map)
-  (run-hooks 'docref-mode))
+  (run-hooks 'docref-mode-hook))
 
 (defun docref-subst (buf)
   "Parse documentation cross-references in buffer BUF.
