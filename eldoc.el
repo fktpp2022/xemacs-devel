@@ -162,7 +162,7 @@ the mode, respectively."
          (add-hook (if (boundp 'post-command-idle-hook)
                   'post-command-idle-hook
                 'post-command-hook)
-              'eldoc-print-current-symbol-info)
+              'eldoc-print-current-symbol-info t)
          ;; quick and dirty hack for seeing if this is XEmacs
          (and (fboundp 'display-message)
               (add-hook 'pre-command-hook

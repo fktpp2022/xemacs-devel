@@ -1,3 +1,8 @@
+1998-02-01  SL Baur  <steve@altair.xemacs.org>
+
+	* eldoc.el (eldoc-mode): Append to post-command-hook.
+	From David Byers <davby@ida.liu.se>
+
 1998-01-24  SL Baur  <steve@altair.xemacs.org>
 
 	* Makefile (VERSION): Update to package standard 1.0.
