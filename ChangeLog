@@ -1,3 +1,7 @@
+2004-05-14  Norbert Koch  <viteno@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.63 released.
+
 2004-05-03  Jerry James  <james@xemacs.org>
 
 	* profile.el (profile-results): Avoid division by zero.
