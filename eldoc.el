@@ -86,13 +86,14 @@ If this variable is set to 0, no idle time is required."
   :group 'eldoc)
 
 (defcustom eldoc-minor-mode-string " ElDoc"
-  "*String to display in mode line when Eldoc Mode is enabled."
-  :type 'string
+  "*String to display in mode line when Eldoc Mode is enabled; nil for none."
+  :type '(choice string
+		 (const :tag "none" nil))
   :group 'eldoc)
 
 ;; Put this minor mode on the global minor-mode-alist.
 (if (fboundp 'add-minor-mode)
-    (add-minor-mode 'eldoc-mode " ElDoc")
+    (add-minor-mode 'eldoc-mode 'eldoc-minor-mode-string)
   (or (assq 'eldoc-mode (default-value 'minor-mode-alist))
       (setq-default minor-mode-alist
 		    (append (default-value 'minor-mode-alist)

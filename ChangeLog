@@ -1,3 +1,8 @@
+2002-01-10  John Paul Wallington  <jpw@shootybangbang.com>
+
+	* eldoc.el: use eldoc-minor-mode-string in add-minor-mode form.
+	(eldoc-minor-mode-string): fix custom type.
+
 2001-12-25  Simon Josefsson  <jas@extundo.com>
 
 	* elp.el: Sync with Emacs 21.1.
