@@ -1,32 +1,9 @@
-2001-04-10  Ben Wing  <ben@xemacs.org>
+2001-04-12  Steve Youngs  <youngs@xemacs.org>
 
-	* patcher.el:
-	* patcher.el (patcher-mail-sendmail):
-	* patcher.el (patcher-mail-message):
-	* patcher.el (patcher-mail-gnus):
-	Remove all eval-when code.  It's not necessary and causes
-	serious problems: You should never defun something to nil
-	in an attempt to eliminate warnings!  This will permanently
-	erase those funs if you attempt to compile in a running
-	XEmacs!
+	* patcher.el: New
 
 2001-04-10  Ben Wing  <ben@xemacs.org>
 
-	* patcher.el: New file.
-	Written by Didier Verna, with various improvements from Adrian
-	Aichner and me.  Latest improvements:
-
-	-- add variables for default values of command, options
-	-- change keystroke from M-p i to C-c C-p i, as per Didier's
-	   accord
-	-- add new command to commit the change, prompting for a log
-	   message (derived from the subject of the patch message);
-	   bound to C-c C-p c
-	-- fix up a lot of the documentation
-	-- output messages at each step indicating the next step
-	-- rename patcher-minor-mode-hooks -> patcher-minor-mode-hook
-	
-	* Makefile (ELCS): Add patcher.elc.
 	* docref.el: Use correct name for hook.
 
 2000-12-12  Martin Buchholz  <martin@xemacs.org>
