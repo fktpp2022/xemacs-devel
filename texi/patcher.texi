@@ -349,7 +349,7 @@ project. Put this in your .emacs:
 @lisp
 (setq patcher-projects
       '(("XEmacs" "/usr/local/src/XEmacs-21.5"
-         :to-adress "xemacs-patches@@xemacs.org")
+         :to-address "xemacs-patches@@xemacs.org")
         ))
 @end lisp
 

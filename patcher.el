@@ -1,6 +1,6 @@
 ;;; patcher.el --- Utility for mailing patch information
 
-;; Copyright (C) 1999-2003 Didier Verna.
+;; Copyright (C) 1999, 2000, 2001, 2002, 2003 Didier Verna.
 
 ;; PRCS: $Id$
 
@@ -26,7 +26,6 @@
 ;; along with this program; if not, write to the Free Software
 ;; Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-
 ;;; Commentary:
 
 ;; Contents management by FCM version 0.1.
@@ -43,9 +42,12 @@
 
 ;; Suggestions for further improvements:
 
-;; #### Before sending the message, check that ChangeLog are inserted, and
-;; possibly that the patch has been commited (that requires more configuration
-;; options)
+;; #### Provide a way to attach patches instead of inserting them as plain
+;; text.
+
+;; #### Provide a way to filter out some files from the mailed patch. For
+;; instance, when you commit yourself, you want to have `configure' in your
+;; files, but you don't want to display a patch against it.
 
 ;; #### Before sending the message, we could check that the contents is ok
 ;; (like, there's no more diff errors and stuff).
@@ -104,6 +106,7 @@
 ;; Stephen J. Turnbull <stephen@xemacs.org>
 ;; Norbert Koch        <nk@viteno.net>
 ;; Malcolm Purvis      <malcolmpurvis@optushome.com.au>
+;; Karl Pflasterer     <sigurd@12move.de>
 
 
 ;;; Code:
@@ -153,7 +156,7 @@
 ;; ===========================================================================
 
 ;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "branch-3-4")
+(defconst patcher-prcs-major-version "version-3-4")
 ;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
 (defconst patcher-prcs-minor-version "2")
 (defconst patcher-version
@@ -2357,12 +2360,12 @@ This option affects the behavior of Patcher when you have set the
 (defun patcher-before-send ()
   ;; Function hooked in the different mailing methods to perform some
   ;; checkings prior to sending the message.
-  ;; #### NOTE: it is currently (and probably not worth it) to offer an
-  ;; automatic ChangeLog insertion or commit operation at that point: we're
-  ;; already in an interactive call (the message sending pocess) and a complex
-  ;; trickery would be necessary in case of operation failure. So it's simpler
-  ;; to just abort the sending, let the user manually fix things, and re-send
-  ;; the message.
+  ;; #### NOTE: it is currently impossible (and probably not worth it) to
+  ;; offer an automatic ChangeLog insertion or commit operation at that point:
+  ;; we're already in an interactive call (the message sending pocess) and a
+  ;; complex trickery would be necessary in case of operation failure. So it's
+  ;; simpler to just abort the sending, let the user manually fix things, and
+  ;; re-send the message.
 
   ;; Check ChangeLogs insertion:
   (let ((updating
@@ -2471,7 +2474,8 @@ address for sending the message.  Otherwise, the address is prompted for."
 		subject nil nil nil nil '((patcher-after-send)))
   (cond ((eq mail-user-agent 'sendmail-user-agent)
 	 (add-local-hook 'mail-send-hook 'patcher-before-send))
-	((eq mail-user-agent 'message-user-agent)
+	((or (eq mail-user-agent 'message-user-agent)
+	     (eq mail-user-agent 'gnus-user-agent))
 	 (add-local-hook 'message-send-hook 'patcher-before-send))
 	(t
 	 (warn "\
