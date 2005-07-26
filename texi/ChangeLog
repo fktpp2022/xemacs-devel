@@ -1,3 +1,17 @@
+2005-07-26  Didier Verna  <didier@xemacs.org>
+
+	* Patcher 3.8 is released.
+
+	* patcher.texi: Remove the GFDL.
+
+	* patcher.texi (Installation): New. Add the three subnodes below.
+	* patcher.texi (Distribution): Moved under Installation.
+	* patcher.texi (Requirements): Ditto.
+	* patcher.texi (Insinuation): New.
+	* patcher.texi (Mail Preparation): Document the mail adaptation
+	and reply feature.
+	* patcher.texi (Patch Restriction): Ditto.
+
 2004-11-08  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 3.6.2 is released.

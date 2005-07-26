@@ -33,6 +33,8 @@
 
 @c #### TODO:
 @c - Add a section on how to setup Patcher for PRCS.
+@c   Or better yet: provide default themes from which people would get
+@c   inspiration.
 
 
 @c %** start of header
@@ -50,8 +52,8 @@
 @c ====================================================================
 @c Definitions
 @c ====================================================================
-@set VERSION 3.7
-@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004
+@set VERSION 3.8
+@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004, 2005
 
 
 @c ====================================================================
@@ -64,19 +66,28 @@ archive-based projects.
 
 Copyright @copyright{} @value{COPYRIGHT_DATE} Didier Verna.
 
-Permission is granted to copy, distribute and/or modify this document
-under the terms of the GNU Free Documentation License Version 1.2, as
-published by the Free Software Foundation; with the Invariant Sections
-being just this one, no Front-Cover Texts, and no Back-Cover Texts. A
-copy of the license is included in the file @file{COPYING.DOC}.
+Permission is granted to make and distribute verbatim copies of this
+manual provided the copyright notice and this permission notice are
+preserved on all copies.
 
 @ignore
 Permission is granted to process this file through TeX and print the
-result, provided that the printed document carries a copying permission
+results, provided the printed document carries a copying permission
 notice identical to this one except for the removal of this paragraph
 (this paragraph not being relevant to the printed manual).
 
 @end ignore
+Permission is granted to copy and distribute modified versions of this
+manual under the conditions for verbatim copying, provided also that the
+sections entitled ``Copying'' and ``GNU General Public License'' are
+included exactly as in the original, and provided that the entire
+resulting derived work is distributed under the terms of a permission
+notice identical to this one.
+
+Permission is granted to copy and distribute translations of this manual
+into another language, under the above conditions for modified versions,
+except that this permission notice may be stated in a translation
+approved by the Free Software Foundation.
 @end ifinfo
 
 
@@ -93,11 +104,22 @@ notice identical to this one except for the removal of this paragraph
 @vskip 0pt plus 1filll
 Copyright @copyright{} @value{COPYRIGHT_DATE} Didier Verna.
 
-Permission is granted to copy, distribute and/or modify this document
-under the terms of the GNU Free Documentation License Version 1.2, as
-published by the Free Software Foundation; with the Invariant Sections
-being just this one, no Front-Cover Texts, and no Back-Cover Texts. A
-copy of the license is included in the file @file{COPYING.DOC}.
+
+Permission is granted to make and distribute verbatim copies of this
+manual provided the copyright notice and this permission notice are
+preserved on all copies.
+
+Permission is granted to copy and distribute modified versions of this
+manual under the conditions for verbatim copying, provided also that the
+sections entitled ``Copying'' and ``GNU General Public License'' are
+included exactly as in the original, and provided that the entire
+resulting derived work is distributed under the terms of a permission
+notice identical to this one.
+
+Permission is granted to copy and distribute translations of this manual
+into another language, under the above conditions for modified versions,
+except that this permission notice may be stated in a translation
+approved by the Free Software Foundation.
 @end titlepage
 
 
@@ -120,8 +142,7 @@ This info file documents Patcher version @value{VERSION}.
 @menu
 * Copying::          The GNU General Public License
 * Introduction::     What Patcher is all about
-* Distribution::     How to obtain and install Patcher
-* Requirements::     What you need to get Patcher running
+* Installation::     How to get and install Patcher
 * Quick Start::      For the brave and the impatient
 * User Manual::      A step-by-step guide to using Patcher
 * Variables Index::
@@ -160,20 +181,20 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 @c ====================================================================
 @c Introduction
 @c ====================================================================
-@node Introduction, Distribution, Copying, Top
+@node Introduction, Installation, Copying, Top
 @comment  node-name,  next,  previous,  up
 @chapter Introduction
 
 When a project becomes important in size, or when the development is
 performed cooperatively by several people across the Internet, it is a
 common practice to help maintaining it by using a development control
-system. Such tools (CVS, PRCS, to name a few) usually work by maintaining
-a centralized project archive (also called a repository) that keeps
-track of the history of the changes, lets you develop different
-"branches" at the same time and perform operations like merges between
-these different project branches.
+system. Such tools (CVS, PRCS, to name a few) usually work by
+maintaining a centralized project archive (also called a repository)
+that keeps track of the history of the changes, lets you develop
+different ``branches'' at the same time and perform operations like
+merges between these different project branches.
 
-In such "archive-based" maintenance models, making the project evolve
+In such ``archive-based'' maintenance models, making the project evolve
 usually involves repeatedly the same few steps, some of which can be
 tedious: you work on your local copy of the project; once you're
 satisfied with your changes, you create a patch by diffing your local
@@ -206,11 +227,23 @@ Enjoy using Patcher !
 
 
 @c ====================================================================
-@c Distribution
+@c Installation
 @c ====================================================================
-@node Distribution, Requirements, Introduction, Top
+@node Installation, Quick Start, Introduction, Top
 @comment  node-name,  next,  previous,  up
-@chapter Distribution
+@chapter Installation
+
+@menu
+* Distribution::                How to get Patcher
+* Requirements::                What you need to get Patcher running
+* Insinuation::                 How to plug Patcher into other libraries
+@end menu
+
+
+@c Distribution =======================================================
+@node Distribution, Requirements, , Installation
+@comment  node-name,  next,  previous,  up
+@section Distribution
 
 Patcher is available either as a standalone package, or as part of the
 standard @file{xemacs-devel} XEmacs package.
@@ -241,17 +274,14 @@ might want to use it if you're not interested in the rest of
 @file{xemacs-devel}. The standalone version of Patcher can be found at
 @uref{http://www.lrde.epita.fr/~didier/comp/development/software.php}.
 You will also find different inlined versions of this documentation at
-that place.
+that place. For installation instructions, please read the
+@file{INSTALL} file.
 
 
-
-@c ====================================================================
-@c Requirements
-@c ====================================================================
-
-@node Requirements, Quick Start, Distribution, Top
+@c Requirements =======================================================
+@node Requirements, Insinuation, Distribution, Installation
 @comment  node-name,  next,  previous,  up
-@chapter Requirements
+@section Requirements
 
 Patcher currently works only with XEmacs 21.4 or later. I'm not sure it
 works with earlier versions of XEmacs, but I'm sure it does @strong{not}
@@ -270,16 +300,40 @@ in GNU Emacs, though I have not tried to port it yet.
 
 @item
 If you want to send mails from Patcher (@pxref{Mail Methods}), you will
-need a mail user agent. Patcher currently supports @file{compose-mail},
-@file{sendmail}, @file{message} and @file{Gnus} natively.
+need a mail user agent. Patcher currently supports @file{sendmail},
+@file{message} and @file{Gnus} natively and through the
+@file{compose-mail} interface. Other MUA might be partly supported when
+used with @code{compose-mail}. Patcher will probably suffer from non
+critical deficiencies in that case however (it will issue warnings).
 @end itemize
+
+
+@c Insinuation ========================================================
+@node Insinuation, , Requirements, Installation
+@comment  node-name,  next,  previous,  up
+@section Insinuation
+
+With a proper installation of Patcher (either way), you don't need any
+special trickery in your @file{.emacs} file because all entry points to
+the library should be autoloaded.
+
+However, Patcher has the ability to hook into external libraries, but
+won't do so unless requested. Currently, Patcher has hooks for Gnus
+only. If you're using Gnus as your MUA, you might want to add the
+following line to your @file{gnusrc} file:
+
+@example
+(patcher-insinuate-gnus)
+@end example
+
+This will add some facilities described along the text.
 
 
 
 @c ====================================================================
 @c Quick Start
 @c ====================================================================
-@node Quick Start, User Manual, Requirements, Top
+@node Quick Start, User Manual, Installation, Top
 @comment  node-name,  next,  previous,  up
 @chapter Quick Start
 
@@ -326,8 +380,8 @@ Since you're lazy, you didn't write the ChangeLog entries yet.
 @comment  node-name,  next,  previous,  up
 @section Setting up Patcher
 
-The first thing to do is to make patcher aware of your "XEmacs" project.
-Put this in your @file{.emacs} file:
+The first thing to do is to make patcher aware of your ``XEmacs''
+project. Put this in your @file{.emacs} file:
 
 @lisp
 (setq patcher-projects
@@ -339,9 +393,9 @@ Put this in your @file{.emacs} file:
 @vindex patcher-projects
 As you can imagine, @code{patcher-projects} is a user option in which
 you store information about the projects you want to manage with
-Patcher. It is actually a list of what's called @dfn{project descriptors}.
-Here's the meaning of the only project descriptor we have in the example
-above: we have a project named "XEmacs", located in
+Patcher. It is actually a list of what's called @dfn{project
+descriptors}. Here's the meaning of the only project descriptor we have
+in the example above: we have a project named ``XEmacs'', located in
 @file{/usr/local/src/XEmacs-21.5} and for which emails should be sent to
 @email{xemacs-patches@@xemacs.org}.
 
@@ -370,7 +424,7 @@ M-x patcher-mail
 @findex patcher-mail
 First, you're prompted (with completion) for a project name (the first
 element of each project descriptor, remember ?). We currently only have
-an "XEmacs" project, so hitting @kbd{TAB} will directly fill the
+an ``XEmacs'' project, so hitting @kbd{TAB} will directly fill the
 minibuffer in with this only choice. Then, you're prompted for a subject
 line that will be used in the mail. Say something sensible.
 
@@ -382,7 +436,7 @@ Three operations are now executed in turn:
 @vindex :to-address
 Patcher prepares a mail buffer. The message will be sent to the address
 you specified with the @code{:to-address} project option, and the
-subject line now reads "[PATCH] something sensible".
+subject line now reads ``[PATCH] something sensible''.
 
 @item
 Patcher now builds the patch. The command used to do this is @samp{cvs
@@ -478,9 +532,9 @@ Sending the message has actually nothing to do with Patcher. It depends
 on the method you use for sending mails, but will usually be done via a
 @samp{C-c C-c} command of some sort. On thing to note however: if you've
 committed your changes via Patcher, the message has been slightly
-modified: the subject line now reads "[COMMIT] something sensible"
-instead of "[PATCH] @dots{}", and a short commit notice has been inserted
-just at the beginning of the message's body.
+modified: the subject line now reads ``[COMMIT] something sensible''
+instead of ``[PATCH] @dots{}'', and a short commit notice has been
+inserted just at the beginning of the message's body.
 
 That's it. That was easy. Congratulations on your first shot at Patcher,
 anyway ! Of course, Patcher is much more powerful and customizable than
@@ -696,7 +750,7 @@ concepts were both designed, since they actually perform very similar
 tasks. Good question. Here is a good answer.
 
 Projects might share options for different reasons. For example, my
-"XEmacs" (source) and "XEmacs Packages" projects share many options
+``XEmacs'' (source) and ``XEmacs Packages'' projects share many options
 (@code{To:} address, @code{From:} address, diff and commit commands and
 so on) because they both relate to XEmacs. On the other hand I have
 personal but totally unrelated projects that share the same commands
@@ -713,17 +767,62 @@ are orthogonal the projects they apply to.
 @comment  node-name,  next,  previous,  up
 @section Mail Preparation
 
-Patcher currently uses the mail buffers as "master" buffers for
+Patcher currently uses the mail buffers as ``master'' buffers for
 controlling all operations: building a patch, creating the ChangeLog
-entries, committing@dots{} all is done from the mail buffer.
+entries, committing@dots{} all is done from the mail buffer. Note
+however that you don't need to actually send mails to use Patcher
+(@pxref{Fake Mail Method}).
 
-@findex patcher-mail
-To start using Patcher on a certain project, you call the function
-@samp{patcher-mail}. This function will interactively prompt you for the
-name of the project and for a (mail) subject line. Patcher starts
-working on the project (by first creating the patch) after the message
-is prepared. Because of this, we'll start by reviewing the mail-related
-customizations you might want to setup.
+To use Patcher on a certain project, you start by preparing a (possibly
+fake) mail. There are several ways to do so: you could start a brand new
+message, ``adapt'' a message already in preparation to Patcher, or even
+compose some sort of a Patcher reply to another message.
+
+@defun patcher-mail
+Start composing a brand new Patcher message. This function interactively
+prompts you for the name of the project and for a (mail) subject line.
+@end defun
+
+@defun patcher-mail-adapt
+Assuming that you are already editing a message (with your usual MUA),
+this function ``adapts'' it to Patcher by prompting you for the name of
+a project. Note that this function does @emph{not} prompt you for a
+subject.
+@end defun
+
+If you're using Gnus to read mail and have properly insinuated it
+(@pxref{Insinuation}), Patcher offers different Gnus-like ways to answer
+mails and adapt them to Patcher. All the functions below are available
+from both the Gnus Summary and the Article buffer.
+
+@defun patcher-gnus-summary-followup
+@kindex C-c C-p f
+Compose a followup to the article, and adapt it to Patcher. This
+function is bound to @kbd{C-c C-p f}.
+@end defun
+
+@defun patcher-gnus-summary-followup-with-original
+@kindex C-c C-p F
+Idem, but also cite the original article. This function is bound to
+@kbd{C-c C-p F}.
+@end defun
+
+@defun patcher-gnus-summary-reply
+@kindex C-c C-p r
+Like @code{patcher-gnus-summary-followup}, but compose a reply. This
+function is bound to @kbd{C-c C-p r}.
+@end defun
+
+@defun patcher-gnus-summary-reply-with-original
+@kindex C-c C-p R
+Idem, but also cite the original article. This function is bound to
+@kbd{C-c C-p R}.
+@end defun
+
+
+In any case, Patcher starts working on the project (by first creating
+the patch) after the message is prepared. Because of this, we'll start
+by reviewing the mail-related customizations you might want to setup.
 
 @menu
 * Mail Methods::          Using a particular mailer
@@ -750,6 +849,12 @@ must be a symbol.
 @node Standard Mail Methods, Fake Mail Method, Mail Methods, Mail Methods
 @comment  node-name,  next,  previous,  up
 @subsubsection Standard Mail Methods
+
+Patcher currently supports @file{sendmail}, @file{message} and
+@file{Gnus} natively and through the @file{compose-mail} interface.
+Other MUA might be partly supported when used with @code{compose-mail}.
+Patcher will probably suffer from non critical deficiencies in that case
+however (it will issue warnings).
 
 @table @code
 @item compose-mail
@@ -848,16 +953,19 @@ to standard user option.
 
 @vindex patcher-default-mail-method
 @vindex :mail-method
-If you're not satisfied with the provided mail methods (but really, you
-should; or, give me a @code{vm} one), you can provide your own. Here's
-what to do: set your @code{:mail-method} project option to, say,
-@code{foo}, and write your own function which must be named
-@code{patcher-mail-foo}.
+If you're not satisfied with the provided mail methods (want a @code{vm}
+one ?), you can provide your own, more or less. Here's what to do: set
+your @code{:mail-method} project option to, say, @code{foo}, and write
+your own function which must be named @code{patcher-mail-foo}.
 
 This function must take two arguments (a project descriptor and a string
 containing the subject of the message), and prepare a mail buffer. If
 you want to do this, you should see how it's done for the built-in
 methods.
+
+Note that the mail adaptation facility won't be available for your
+custom method. For that, I would have to hack the internals of Patcher.
+
 
 @node Message Customization, , Mail Methods, Mail Preparation
 @comment  node-name,  next,  previous,  up
@@ -903,7 +1011,7 @@ corresponding Patcher options.
 @vindex patcher-default-subject-prefix
 @vindex :subject-prefix
 A prefix for the subject line of messages. It can be @code{nil} or a
-string. By default, "[PATCH]" is used. This part of subjects is never
+string. By default, ``[PATCH]'' is used. This part of subjects is never
 prompted for. A @samp{%n} occurring in this string will be replaced with
 the project name. Also, a space is inserted between the prefix and the
 remainder of the subject, when appropriate.
@@ -1028,12 +1136,30 @@ Sometimes, you don't want to generate a global patch, but instead work
 on a subset of the project's files. Patcher understands this concept as
 working on a @dfn{subproject}.
 
-@findex patcher-mail-subproject
-Instead of calling @code{patcher-mail}, you rather call
-@code{patcher-mail-subproject}. This function behaves exactly like the
-former, except that it will also prompt you for the files affected by
-the patch. You can specify files as well as directories, use wildcards,
-just as you would construct a command line diff.
+As for working on whole projects, there are several alternatives to
+start working on a subproject:
+
+@defun patcher-mail-subproject
+@findex patcher-mail
+This function behaves exactly like @code{patcher-mail}, except that it
+also prompts you for the files affected by the patch. You can specify
+files as well as directories, use wildcards, just as you would construct
+a command line diff.
+@end defun
+
+@defun patcher-mail-adapt-subproject
+@findex patcher-mail-adapt
+Idem, with respect to @code{patcher-mail-adapt}.
+@end defun
+
+@findex patcher-gnus-summary-followup
+@findex patcher-gnus-summary-followup-with-original
+@findex patcher-gnus-summary-reply
+@findex patcher-gnus-summary-reply-with-original
+Finally, all the Gnus-specific reply functions (@pxref{Mail
+Preparation}) take an optional prefix argument that make them work on
+subprojects.
+
 
 Two important things are to be kept in mind when working on subprojects:
 @itemize @bullet
@@ -1463,8 +1589,8 @@ The subject of the message. The subject's prefix is automatically
 removed.
 
 @item compressed-change-logs
-The "compressed" ChangeLog entries. Only the most important part of the
-ChangeLogs is preserved, so the entries appear in a more compact
+The ``compressed'' ChangeLog entries. Only the most important part of
+the ChangeLogs is preserved, so the entries appear in a more compact
 fashion.
 
 @item change-logs
@@ -1477,7 +1603,7 @@ By default, only the message's subject is used. When using more than one
 item, they appear in the order specified above. If anything appears
 before the raw ChangeLog entries, a separator string is used. This
 string is specified by the @code{:change-logs-separator} project option.
-By default the string looks like "--- ChangeLog entries follow: ---".
+By default the string looks like ``--- ChangeLog entries follow: ---''.
 
 
 @node Log Message Editing, , Log Message Elements, Log Message Handling
@@ -1554,15 +1680,15 @@ buffer in the following manner:
 @vindex :subject-committed-prefix
 The subject prefix is changed to that specified by the
 @code{:subject-committed-prefix} project option (a string), unless it is
-@code{nil}. By default, "[COMMIT]" is used.
+@code{nil}. By default, ``[COMMIT]'' is used.
 
 @item
 @vindex patcher-default-committed-notice
 @vindex :committed-notice
 A commit notice is added right at the beginning of the message's body.
 This notice is specified by the @code{:committed-notice} project option.
-It can be @code{nil} or a string. By default, it reads "NOTE: this patch
-has been committed.".
+It can be @code{nil} or a string. By default, it reads ``NOTE: this
+patch has been committed.''.
 @end itemize
 
 
@@ -1710,8 +1836,7 @@ We've already seen how to work punctually on a subproject, that is, on a
 subset of a project's files (@pxref{Patch Restriction}). If you happen
 to work more than once on the same project subset, it will quickly
 become annoying to have to specify explicitly the same files over and
-over again. Patcher offers you a way to @emph{permanently} define
-subprojects.
+over again. Patcher offers you a way to permanently define subprojects.
 
 @menu
 * Defining Subprojects::  Storing subprojects definitions
@@ -1776,9 +1901,11 @@ options that you would override.
 @item
 @findex patcher-mail
 @findex patcher-mail-subproject
-Permanent subprojects are designed to work with the function
-@code{patcher-mail}. You don't need to use
-@code{patcher-mail-subproject} any more.
+@findex patcher-mail-adapt
+@findex patcher-mail-adapt-subproject
+Since permanent subprojects are defined statically, they should be used
+with the normal Patcher functions like @code{patcher-mail}. You don't
+need to use the @code{*-subproject} versions any more.
 
 @item
 Because of that, projects and subprojects can't have names in common. If
@@ -1786,8 +1913,9 @@ that happens to be the case, Patcher will blindly use a subproject
 rather than a project of that name
 
 @item
-What happens if you use @code{patcher-mail-subproject} on a permanent
-subproject ? You punctually work on a subsubproject@dots{}
+So what happens if you persist in using a @code{*-subproject} function
+on a permanent subproject ? Well, you punctually work on a
+subsubproject@dots{}
 @end itemize
 
 

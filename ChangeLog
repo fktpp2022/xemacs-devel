@@ -1,3 +1,58 @@
+2005-07-26  Didier Verna  <didier@xemacs.org>
+
+	* Patcher 3.8 is released.
+
+2005-07-26  Didier Verna  <didier@xemacs.org>
+
+	* patcher.el (patcher-warning): New.
+	* patcher.el (patcher-goto-signature): Use it.
+	* patcher.el (patcher-after-send): Ditto.
+	* patcher.el (patcher-install-send-hooks): New.
+	* patcher.el (patcher-mail-compose-mail): Use it.
+	* patcher.el (patcher-mail-adapt-1): Ditto.
+	* patcher.el (patcher-mail-sendmail): Don't use the ACTIONS
+	argument of the `mail' function, to stay coherent with the others
+	methods.
+
+2005-07-26  Didier Verna  <didier@xemacs.org>
+
+	* patcher.el (patcher-mail-or-reply-setup): Rename to
+	`patcher-mail-setup'.
+	* patcher.el (patcher-mail-1): Use it.
+	* patcher.el (patcher-reply-1): Rename to `patcher-mail-adapt-1'.
+	Use `patcher-mail-setup'.
+	* patcher.el (patcher-reply-subproject): Rename to
+	`patcher-mail-adapt-subproject'.
+	Use `patcher-mail-adapt-1'.
+	* patcher.el (patcher-reply): Rename to `patcher-mail-adapt'.
+	Use `patcher-mail-adapt-1'.
+	* patcher.el (patcher-gnus-summary-followup): New.
+	* patcher.el (patcher-gnus-summary-followup-with-original): New.
+	* patcher.el (patcher-gnus-summary-reply): New.
+	* patcher.el (patcher-gnus-summary-reply-with-original): New.
+	* patcher.el (patcher-gnus-summary-minor-mode-string): New.
+	* patcher.el (patcher-gnus-summary-minor-mode-hook): New.
+	* patcher.el (patcher-gnus-summary-minor-mode-map): New.
+	* patcher.el (patcher-gnus-summary-minor-mode): New.
+	* patcher.el (patcher-gnus-article-minor-mode-string): New.
+	* patcher.el (patcher-gnus-article-minor-mode-hook): New.
+	* patcher.el (patcher-gnus-article-minor-mode-map): New.
+	* patcher.el (patcher-gnus-article-minor-mode): New.
+	* patcher.el (patcher-insinuate-gnus): New.
+
+2005-07-25  Didier Verna  <didier@xemacs.org>
+
+	* patcher.el (patcher-goto-subject): New.
+	* patcher.el (patcher-goto-signature): New.
+	* patcher.el (patcher-logmsg-insert-subject): Use
+	`patcher-goto-subject'.
+	* patcher.el (patcher-logmsg-commit): Ditto.
+	* patcher.el (patcher-mail-or-reply-setup): New.
+	* patcher.el (patcher-mail-1): Use it. Remove &optional modifier.
+	* patcher.el (patcher-reply-1): New.
+	* patcher.el (patcher-reply-subproject): New.
+	* patcher.el (patcher-reply): New.
+
 2004-12-07  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.70 released.
@@ -11,7 +66,7 @@
 
 	* Makefile (VERSION): XEmacs package 1.69 released.
 
-2004-11-27  Didier Verna  <didier@lrde.epita.fr>
+2004-11-27  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 3.7 is released.
 
