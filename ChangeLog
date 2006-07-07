@@ -1,3 +1,9 @@
+2006-07-07  Aidan Kehoe  <kehoea@parhasard.net>
+
+	* find-func.el:
+	Sync to GNU Emacs 22.0.50, add support for finding built-in
+	functions.
+
 2005-10-12  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.72 released.
