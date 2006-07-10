@@ -1,3 +1,10 @@
+2006-07-10  Aidan Kehoe  <kehoea@parhasard.net>
+
+	* find-func.el (find-function-C-source-directory):
+	Prefer source-directory to source-root, check that the
+	corresponding variables exist before using them--fixes an error on
+	21.4.
+	
 2006-07-10  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.73 released.

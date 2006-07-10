@@ -162,9 +162,14 @@ See the functions `find-function' and `find-variable'."
 ;; GNU and is here.
 
 (defvar find-function-C-source-directory
-  ;; XEmacs change ; source-directory -> source-root
-  (let ((dir (expand-file-name "src" source-root)))
-    (when (and (file-directory-p dir) (file-readable-p dir))
+  ;; XEmacs change ; check source-root too, which was available for a couple
+  ;; of years in 21.5.
+  (let (dir)
+    (when (and (setq dir (or (and (boundp 'source-directory) 
+				  (expand-file-name "src" source-directory))
+			     (and (boundp 'source-root) 
+				  (expand-file-name "src" source-root))))
+	       (file-directory-p dir) (file-readable-p dir))
       dir))
   "Directory where the C source files of XEmacs can be found.
 If nil, do not try to find the source code of functions and variables
