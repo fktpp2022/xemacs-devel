@@ -1,3 +1,7 @@
+2006-07-11  Norbert Koch  <viteno@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.74 released.
+
 2006-07-10  Aidan Kehoe  <kehoea@parhasard.net>
 
 	* find-func.el (find-function-C-source-directory):
