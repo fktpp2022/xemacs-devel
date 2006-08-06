@@ -1,3 +1,10 @@
+2006-08-06  Aidan Kehoe  <kehoea@parhasard.net>
+
+	* find-func.el (find-function-C-source):
+	Change the regexp for a subr definition to also accept
+	DEFUN_NORETURN, DEFUN_MANY and the other alternatives available in
+	lisp.h. 
+	
 2006-07-11  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.74 released.

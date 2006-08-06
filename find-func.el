@@ -199,7 +199,8 @@ TYPE should be nil to find a function, or `defvar' to find a variable."
 		 (concat "DEFVAR[A-Z_]*[ \t\n]*([ \t\n]*\""
 			 (regexp-quote (symbol-name fun-or-var))
 			 "\"")
-	       (concat "DEFUN[ \t\n]*([ \t\n]*\""
+	       (concat "DEFUN\\(_NORETURN\\|_MANY\\|_UNEVALLED"
+		       "\\|_COMMAND_LOOP\\|\\)[ \t\n]*([ \t\n]*\""
 		       (regexp-quote (subr-name fun-or-var))
 		       "\""))
 	     nil t)
