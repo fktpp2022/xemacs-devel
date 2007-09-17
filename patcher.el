@@ -1,13 +1,12 @@
 ;;; patcher.el --- Utility for mailing patch information
 
-;; Copyright (C) 1999, 2000, 2001, 2002, 2003, 2004 Didier Verna.
-
-;; PRCS: $Id$
+;; Copyright (C) 2007 Didier Verna.
+;; Copyright (C) 1999, 2000, 2001, 2002, 2003, 2004, 2005 Didier Verna.
 
 ;; Author:        Didier Verna <didier@xemacs.org>
 ;; Maintainer:    Didier Verna <didier@xemacs.org>
 ;; Created:       Tue Sep 28 18:12:43 1999
-;; Last Revision: Tue Aug 31 14:14:48 2004
+;; Last Revision: Mon Sep 17 09:45:22 2007
 ;; Keywords:      maint
 
 ;; This file is part of Patcher.
@@ -169,26 +168,8 @@
 ;; Version management
 ;; ===========================================================================
 
-;; $Format: "(defconst patcher-prcs-major-version \"$ProjectMajorVersion$\")"$
-(defconst patcher-prcs-major-version "version-3-8")
-;; $Format: "(defconst patcher-prcs-minor-version \"$ProjectMinorVersion$\")"$
-(defconst patcher-prcs-minor-version "1")
-(defconst patcher-version
-  (let ((level patcher-prcs-minor-version)
-	major minor status)
-    (string-match "\\(branch\\|version\\)-\\([0-9]+\\)-\\([0-9]+\\)"
-		  patcher-prcs-major-version)
-    (setq major (match-string 2 patcher-prcs-major-version)
-	  minor (match-string 3 patcher-prcs-major-version)
-	  status (match-string 1 patcher-prcs-major-version))
-    (cond ((string= status "version")
-	   (setq level (int-to-string (1- (string-to-int level))))
-	   (if (string-equal level "0")
-	       (concat major "." minor)
-	     (concat major "." minor "." level)))
-	  ((string= status "branch")
-	   (concat major "." minor "-b" level)))
-    ))
+(defconst patcher-version "3.9"
+  "Current version of Patcher")
 
 ;;;###autoload
 (defun patcher-version ()
@@ -366,7 +347,7 @@ see how it's done for the built-in methods."
 If not defined, `user-full-name' is used."
   :group 'patcher-default
   :type  '(choice (const :tag "user-full-name" nil)
-	          string))
+		  string))
 
 (defcustom patcher-default-user-mail nil
   "*Default user mail address to use when sending a Patcher mail.
@@ -374,7 +355,7 @@ If not defined, `user-full-name' is used."
 If not defined, `user-mail-address' is used."
   :group 'patcher-default
   :type '(choice (const :tag "user-mail-address" nil)
-	          string))
+		  string))
 
 (defcustom patcher-default-to-address "xemacs-patches@xemacs.org"
   "*Default To: header value to use when sending a Patcher mail.
@@ -394,7 +375,7 @@ you had typed `C-u a' in the group buffer on that Gnus group.  If not
 defined, it is prompted for."
   :group 'patcher-default
   :type  '(choice (const :tag "Ask" nil)
-	          string))
+		  string))
 
 (defcustom patcher-default-subject-prefix "[PATCH]"
   "*Default prefix for the subject of Patcher mails.
@@ -753,7 +734,7 @@ This is a list of theme names (symbols) that must be defined in the
 	  :format "%{%t%}: %v"
 	  (const  :tag "" :value :user-mail)
 	  (choice (const :tag "user-mail-address" nil)
-	          string))
+		  string))
     (list :inline t :tag "To address"
 	  :format "%{%t%}: %v"
 	  (const  :tag "" :value :to-address)
@@ -1793,13 +1774,17 @@ doing.
 	  (narrow-to-region (or min (point-min)) (or max (point-max)))
 	  (patch-to-change-log
 	   default-directory
-	   :my-name (patcher-project-option patcher-project
-					    :change-logs-user-name)
-	   :my-email (patcher-project-option patcher-project
-					     :change-logs-user-mail)
+	   :my-name (or (patcher-project-option patcher-project
+			  :change-logs-user-name)
+			(patcher-project-option patcher-project
+			  :user-name))
+	   :my-email (or (patcher-project-option patcher-project
+			   :change-logs-user-mail)
+			 (patcher-project-option patcher-project
+			   :user-mail))
 	   :keep-source-files
 	   (not (patcher-project-option patcher-project
-					:kill-source-files-after-diffing))
+		  :kill-source-files-after-diffing))
 	   :extent-property 'patcher
 	   :extent-property-value mailbuf)))
       ;; patch-to-change-log has the unfortunate side effect of burying all
@@ -1926,8 +1911,20 @@ project option"
     (setq beg (point))
     (skip-chars-forward "^/")
     (forward-char 1)
-    (delete-region beg (point)))
-  )
+    (delete-region beg (point))))
+
+(defun patcher-darcs-diff-convert (&optional beg end)
+  "Patcher post-processor for Darcs diffs.
+This function removes the Darcs repository-specific path in front of
+filenames to turn the output into a standard diff output.
+This function is meant to be used as part of the :after-diff-hook
+project option"
+  (goto-char (or beg (point-min)))
+  (while (re-search-forward "^\\(---\\|\\+\+\\+\\) " end t)
+    (setq beg (point))
+    (skip-chars-forward "^/")
+    (forward-char 1)
+    (delete-region beg (point))))
 
 (defun patcher-run-after-diff-hook (buffer &optional beg end)
   ;; If any, call the after-diff hooks on BUFFER (auxiliary or mail
@@ -1936,7 +1933,7 @@ project option"
   ;; #### buffers.
   (with-current-buffer buffer
     (let ((after-diff-hook (patcher-project-option patcher-project
-			    :after-diff-hook)))
+			     :after-diff-hook)))
       (when after-diff-hook
 	(patcher-with-progression "Running after diff hooks"
 	  (save-excursion
@@ -2913,7 +2910,7 @@ variable `patcher-mail-run-gnus').  Possible values are:
 - nil:     start Gnus in the current frame,
 - t:       start Gnus in a new frame,
 - 'follow: start Gnus in a new frame, and also use this frame to prepare
-           the new Patcher message."
+	   the new Patcher message."
   :group 'patcher-mail
   :type '(radio (const :tag "Use current frame" nil)
 		(const :tag "Create new frame" t)

@@ -2,14 +2,12 @@
 
 @c patcher.texi --- Patcher documentation
 
-@c Copyright (C) 2002, 2003, 2004 Didier Verna.
+@c Copyright (C) 2002, 2003, 2004, 2007 Didier Verna.
 
-@c PRCS: $Id$
-
-@c Author:        Didier Verna <didier@lrde.epita.fr>
-@c Maintainer:    Didier Verna <didier@lrde.epita.fr>
-@c Created:       Sun Apr 21 21:34:06 2002 under XEmacs 21.5 (beta 1)
-@c Last Revision: Tue Aug 31 14:14:48 2004
+@c Author:        Didier Verna <didier@xemacs.org>
+@c Maintainer:    Didier Verna <didier@xemacs.org>
+@c Created:       Sun Apr 21 21:34:06 2002 under XEmacs 21.5
+@c Last Revision: Mon Sep 17 09:51:41 2007
 
 @c This file is part of Patcher.
 
@@ -52,8 +50,8 @@
 @c ====================================================================
 @c Definitions
 @c ====================================================================
-@set VERSION 3.8
-@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004, 2005
+@set VERSION 3.9
+@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2007
 
 
 @c ====================================================================
@@ -188,11 +186,11 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 When a project becomes important in size, or when the development is
 performed cooperatively by several people across the Internet, it is a
 common practice to help maintaining it by using a development control
-system. Such tools (CVS, PRCS, to name a few) usually work by
-maintaining a centralized project archive (also called a repository)
-that keeps track of the history of the changes, lets you develop
-different ``branches'' at the same time and perform operations like
-merges between these different project branches.
+system. Such tools (CVS, SVN, PRCS, Darcs to name a few) usually work
+by maintaining a centralized project archive (also called a
+repository) that keeps track of the history of the changes, lets you
+develop different ``branches'' at the same time and perform operations
+like merges between these different project branches.
 
 In such ``archive-based'' maintenance models, making the project evolve
 usually involves repeatedly the same few steps, some of which can be
@@ -754,7 +752,7 @@ Projects might share options for different reasons. For example, my
 (@code{To:} address, @code{From:} address, diff and commit commands and
 so on) because they both relate to XEmacs. On the other hand I have
 personal but totally unrelated projects that share the same commands
-because they are all handled through a local PRCS archive.
+because they are all handled through a common system: Darcs.
 
 In other words, you should rather use the inheritance mechanism when
 projects relate to each other, and the theme mechanism for settings that
@@ -1107,6 +1105,11 @@ Note: Patcher provides a special function named
 @code{patcher-prcs-diff-convert} that can be used in this hook in order
 to convert PRCS diff output to a traditional one.
 
+@findex patcher-prcs-darcs-convert
+Note: Patcher provides a special function named
+@code{patcher-prcs-darcs-convert} that can be used in this hook in order
+to convert Darcs diff output to a traditional one.
+
 
 @node Diff Line Filter, Patch Restriction, After Diff Hook, Patch Generation
 @comment  node-name,  next,  previous,  up
@@ -1333,8 +1336,12 @@ ChangeLog entries, and won't expect that you have written some either.
 
 @vindex patcher-default-change-logs-user-name
 @vindex :change-logs-user-name
+@vindex patcher-default-user-name
+@vindex :user-name
 @vindex patcher-default-change-logs-user-mail
 @vindex :change-logs-user-mail
+@vindex patcher-default-user-mail
+@vindex :user-mail
 @findex patch-to-change-log
 @vindex user-full-name
 @vindex user-mail-address
@@ -1342,7 +1349,9 @@ If you're working in @code{automatic} updating mode, Patcher has two
 other project options that give you some control on the created entries:
 @code{:change-logs-user-name} and @code{:change-logs-user-mail}. As you
 might expect, these are strings defining your name and mail address for
-ChangeLog entries'headers. When @code{nil}, Patcher lets the function
+ChangeLog entries'headers. When @code{nil}, Patcher falls back to
+(respectively) the @code{:user-name} and @code{:user-mail} project
+options. If in turn set to nil, Patcher lets the function
 @code{patch-to-change-log} decide what to use (most probably what the
 user options @code{user-full-name} and @code{user-mail-address} say).
 

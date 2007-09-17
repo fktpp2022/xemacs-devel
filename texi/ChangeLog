@@ -1,3 +1,12 @@
+2007-09-17  Didier Verna  <didier@lrde.epita.fr>
+
+	Patcher 3.9 is released.
+
+	* patcher.texi (After Diff Hook): Describe
+	`patcher-darcs-diff-convert'.
+	* patcher.texi (ChangeLogs Updating): Update description of
+	user-name and user-mail behavior.
+
 2005-07-26  Didier Verna  <didier@xemacs.org>
 
 	* Patcher 3.8 is released.

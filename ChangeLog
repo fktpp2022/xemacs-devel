@@ -1,3 +1,11 @@
+2007-09-17  Didier Verna  <didier@lrde.epita.fr>
+
+	Patcher 3.9 is released.
+
+	* patcher.el (patcher-darcs-diff-convert): New.
+	* patcher.el (patcher-generate-change-logs): Make
+	:change-logs-user-[name|mail] default to :user-[name|mail].
+
 2006-08-14  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.75 released.
@@ -7,8 +15,8 @@
 	* find-func.el (find-function-C-source):
 	Change the regexp for a subr definition to also accept
 	DEFUN_NORETURN, DEFUN_MANY and the other alternatives available in
-	lisp.h. 
-	
+	lisp.h.
+
 2006-07-11  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.74 released.
@@ -19,7 +27,7 @@
 	Prefer source-directory to source-root, check that the
 	corresponding variables exist before using them--fixes an error on
 	21.4.
-	
+
 2006-07-10  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.73 released.
@@ -676,10 +684,10 @@
 
 	* ielm.el (ielm-eval-input): Change `:', `::', `:::' to `!'...,
 	since the `:' is special syntax now for keyword variables.
- 	(several other occurances also changed.) I chose !, because shells
+	(several other occurances also changed.) I chose !, because shells
 	use that character for history expansion.
 	(ielm-eval-input): Check that `ielm-string' is not null.
- 	Integrated reversed patch from Gregory Neil Shapiro
+	Integrated reversed patch from Gregory Neil Shapiro
 	<gshapiro@sendmail.org>.
 
 1998-08-15  SL Baur  <steve@altair.xemacs.org>
