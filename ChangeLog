@@ -1,3 +1,7 @@
+2007-09-17  Norbert Koch  <viteno@xemacs.org>
+
+	* Makefile (VERSION): XEmacs package 1.76 released.
+
 2007-09-17  Didier Verna  <didier@lrde.epita.fr>
 
 	Patcher 3.9 is released.
