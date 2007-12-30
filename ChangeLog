@@ -1,3 +1,8 @@
+2007-12-30  Aidan Kehoe  <kehoea@parhasard.net>
+
+	* find-func.el (find-function-C-source):
+	Accept built-in macros in this function. 
+
 2007-09-17  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.76 released.
