@@ -2,12 +2,12 @@
 
 @c patcher.texi --- Patcher documentation
 
-@c Copyright (C) 2002, 2003, 2004, 2007 Didier Verna.
+@c Copyright (C) 2002, 2003, 2004, 2007, 2008 Didier Verna.
 
 @c Author:        Didier Verna <didier@xemacs.org>
 @c Maintainer:    Didier Verna <didier@xemacs.org>
-@c Created:       Sun Apr 21 21:34:06 2002 under XEmacs 21.5
-@c Last Revision: Mon Sep 17 09:51:41 2007
+@c Created:       Sun Apr 21 21:34:06 2002
+@c Last Revision: Wed Feb 27 18:21:58 2008
 
 @c This file is part of Patcher.
 
@@ -27,12 +27,7 @@
 
 @c Commentary:
 
-@c Contents management by FCM version 0.1-b2.
-
-@c #### TODO:
-@c - Add a section on how to setup Patcher for PRCS.
-@c   Or better yet: provide default themes from which people would get
-@c   inspiration.
+@c Contents management by FCM version 0.1.
 
 
 @c %** start of header
@@ -50,8 +45,8 @@
 @c ====================================================================
 @c Definitions
 @c ====================================================================
-@set VERSION 3.9
-@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2007
+@set VERSION 3.10
+@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2007, 2008
 
 
 @c ====================================================================
@@ -143,6 +138,7 @@ This info file documents Patcher version @value{VERSION}.
 * Installation::     How to get and install Patcher
 * Quick Start::      For the brave and the impatient
 * User Manual::      A step-by-step guide to using Patcher
+* XEmacs Devel::     How to setup Patcher for XEmacs Development
 * Variables Index::
 * Functions Index::
 * Keystrokes Index::
@@ -270,7 +266,7 @@ I also provide Patcher as a standalone package. This is mainly for my
 personal usage (when developing and debugging new versions) but you
 might want to use it if you're not interested in the rest of
 @file{xemacs-devel}. The standalone version of Patcher can be found at
-@uref{http://www.lrde.epita.fr/~didier/comp/development/software.php}.
+@uref{http://www.lrde.epita.fr/~didier/software/xemacs.php}.
 You will also find different inlined versions of this documentation at
 that place. For installation instructions, please read the
 @file{INSTALL} file.
@@ -544,7 +540,7 @@ how to use and customize Patcher, please refer to @ref{User Manual}.
 @c ====================================================================
 @c User Manual
 @c ====================================================================
-@node User Manual, Variables Index, Quick Start, Top
+@node User Manual, XEmacs Devel, Quick Start, Top
 @comment  node-name,  next,  previous,  up
 @chapter User Manual
 
@@ -641,6 +637,22 @@ infinite loop (a cycle in a theme graph). To prevent this, the
 @code{patcher-max-theme-depth} user option is provided. It represents
 the expected maximum theme nesting level, and defaults to 8.
 
+@vindex patcher-built-in-themes
+As of version 3.10, Patcher comes with a set of built-in themes for
+several revision control systems. These are PRCS, CVS, Subversion,
+Darcs and Mercurial. Look at the value of
+@code{patcher-built-in-themes} to see what's in them. Each of these
+themes have a @code{-ws} counterpart which eliminates white-space
+differences in diff outputs. This comes in handy if you perform some
+kind of automatic white-space cleanup in the files you edit, especially
+when you let Patcher generate the ChangeLog entries.
+
+While you can't modify the value of @code{patcher-built-in-themes},
+you're free to do whatever you want in @code{patcher-themes},
+including creating a theme with the same name as a built-in one. This
+new theme will take precedence over the other. Having this built-in
+variable (a constant, actually) lets me modify its value from release
+to release without risking to smash your own adjustments.
 
 @node Project inheritance, Fallbacks, Themes, Project Descriptors
 @comment  node-name,  next,  previous,  up
@@ -1101,15 +1113,13 @@ originally placed at the beginning of the region, and the buffer
 excursion is saved for you.
 
 @findex patcher-prcs-diff-convert
-Note: Patcher provides a special function named
-@code{patcher-prcs-diff-convert} that can be used in this hook in order
-to convert PRCS diff output to a traditional one.
-
-@findex patcher-prcs-darcs-convert
-Note: Patcher provides a special function named
-@code{patcher-prcs-darcs-convert} that can be used in this hook in order
-to convert Darcs diff output to a traditional one.
-
+@findex patcher-darcs-diff-convert
+@findex patcher-hg-diff-convert
+Note: Patcher currently provides 3 special functions named
+@code{patcher-prcs-diff-convert}, @code{patcher-darcs-diff-convert}
+and @code{patcher-hg-diff-convert} that can be used in this hook in
+order to convert PRCS, Darcs and Mercurial diff output to a
+traditional one.
 
 @node Diff Line Filter, Patch Restriction, After Diff Hook, Patch Generation
 @comment  node-name,  next,  previous,  up
@@ -1977,9 +1987,57 @@ the command directory properly.
 
 
 @c ====================================================================
+@c XEmacs Devel
+@c ====================================================================
+@node XEmacs Devel, Variables Index, User Manual, Top
+@comment  node-name,  next,  previous,  up
+@chapter XEmacs Development
+
+Here is some specific information on how to setup Patcher for XEmacs
+developers. This assumes you're a committer to the mercurial
+repository of the 21.5 branch.
+
+The way I do it, I have a directory named
+@code{/usr/local/src/xemacs-21.5} which is a clone of the Debian
+Mercurial repository. Let's call it the @emph{local trunk}. I have set
+the proper @code{default} and @code{default-push} options in
+@code{/usr/local/src/xemacs-21.5/.hg/hgrc} so that I can push, pull,
+fetch or whatever without any argument on the command line. I also
+have set the @code{username} option to my XEmacs identity (that's
+mainly for the commit log messages).
+
+When I work on a new feature, I do it in a directory named
+@code{/usr/local/src/xemacs-21.5-new-feature}, in which I commit
+regularly and occasionally merge with the main repository to keep up
+to date. When I'm satisfied with the feature, it's time to integrate
+it, but I don't want to import my whole personal history; so I just
+apply the final diff to my local trunk (which @emph{must} be up to
+date), commit locally with Patcher and then pull it up by hand.
+
+Under those conditions, the Patcher setup is quite simple:
+
+@itemize @bullet
+@item
+Use the @code{mercurial} or @code{mercurial-ws} built-in theme.
+@item
+Use the @code{fake} mail method, because messages are now sent to
+@code{xemacs-patches} automatically.
+@item
+Put @code{subject} in the @code{:log-message-items} project options.
+This will serve as the summary line, and then you can put whatever
+longer description you want on the lines below it.
+@end itemize
+
+That's it. Patcher generates the ChangeLog entries and performs the
+local commit. I just finish by pulling by hand. Maybe Patcher could
+also do that for me one day...
+
+
+
+@c ====================================================================
 @c Variables Index
 @c ====================================================================
-@node Variables Index, Functions Index, User Manual, Top
+@node Variables Index, Functions Index, XEmacs Devel, Top
 @comment  node-name,  next,  previous,  up
 @unnumbered Variables Index
 @printindex vr

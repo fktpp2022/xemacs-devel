@@ -1,13 +1,14 @@
 ;;; patcher.el --- Utility for mailing patch information
 
-;; Copyright (C) 2007 Didier Verna.
-;; Copyright (C) 1999, 2000, 2001, 2002, 2003, 2004, 2005 Didier Verna.
+;; Copyright (C) 2008 Didier Verna
+;; Copyright (C) 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2007 Didier Verna
 
 ;; Author:        Didier Verna <didier@xemacs.org>
 ;; Maintainer:    Didier Verna <didier@xemacs.org>
 ;; Created:       Tue Sep 28 18:12:43 1999
-;; Last Revision: Mon Sep 17 09:45:22 2007
+;; Last Revision: Wed Feb 27 15:24:31 2008
 ;; Keywords:      maint
+
 
 ;; This file is part of Patcher.
 
@@ -41,7 +42,13 @@
 
 ;; Suggestions for further improvements:
 
-;; #### Implement a default theme for XEmacs developpers / committers.
+;; #### Add support for interactive RCSes (hmpf !). For instance, it would be
+;; neat to answer darcs questions interactively, and then construct the patch
+;; and the changelogs only for the selected patches.
+
+;; #### Add an "identity" project option (more than just the
+;; change-logs-user-[name|mail]. Some RCSes like hg may use it for commit
+;; information.
 
 ;; #### Investigate on the notion of adding new files (it's different across
 ;; RCSes).
@@ -168,8 +175,8 @@
 ;; Version management
 ;; ===========================================================================
 
-(defconst patcher-version "3.9"
-  "Current version of Patcher")
+(defconst patcher-version "3.10"
+  "Current version of Patcher.")
 
 ;;;###autoload
 (defun patcher-version ()
@@ -269,6 +276,9 @@
       (goto-char (point-min))
       (setq pos (re-search-forward "^Subject: " nil t)))
     (and pos (goto-char pos))))
+
+(patcher-globally-declare-boundp
+ '(message-signature-separator))
 
 (defun patcher-goto-signature ()
   ;; Move point to the beginning of the mail signature (actually, in front of
@@ -694,8 +704,8 @@ See also the variable `patcher-default-kill-source-files-after-sending'."
 (defcustom patcher-default-themes nil
   "*Default themes to use in Patcher projects.
 
-This is a list of theme names (symbols) that must be defined in the
-`patcher-themes' user option."
+This is a list of theme names (symbols) that must be defined either
+in `patcher-themes' or `patcher-built-in-themes'."
   :group 'patcher-default
   ;; #### NOTE: ideally, this type should be computed automatically, depending
   ;; #### on the defined themes.  This arises the interesting question of
@@ -900,6 +910,9 @@ Each element looks like \(NAME :OPTION VALUE ...).  NAME is the theme
 name (a symbol).  The remainder of the list is the same as in project
 descriptors (see `patcher-projects').
 
+Themes are searched for respectively in this variable and in
+`patcher-built-in-themes'.
+
 See also `patcher-max-theme-depth'."
   :group 'patcher-themes
   :type `(repeat
@@ -912,8 +925,65 @@ See also `patcher-max-theme-depth'."
 		 (repeat :inline t :tag "Options"
 			 (choice :inline t :value (:mail-method compose-mail)
 				 ,@patcher-project-options-custom-type))
-		 ))
-  )
+		 )))
+
+(defconst patcher-built-in-themes
+  '((mercurial-ws
+     :diff-command "hg diff -wbB %f"
+     :change-logs-diff-command "hg extdiff -o -wbBtU0 %f"
+     :themes (mercurial))
+    (mercurial
+     :diff-command "hg diff %f"
+     :change-logs-diff-command "hg extdiff -o -U0 %f"
+     :commit-command "hg commit --logfile %s %f"
+     :after-diff-hook (patcher-hg-diff-convert))
+    (darcs-ws
+     :diff-command "darcs diff --diff-opts -uwbBt %f"
+     :change-logs-diff-command "darcs diff --diff-opts -wbBtU0 %f"
+     :themes (darcs))
+    (darcs
+     :diff-command "darcs diff -u %f"
+     :change-logs-diff-command "darcs diff --diff-opts -U0 %f"
+     :commit-command "darcs record -a --logfile %s --delete-logfile %f"
+     :after-diff-hook (patcher-darcs-diff-convert)
+     :failed-command-regexp "^darcs failed:")
+    (svn-ws
+     :diff-command "svn diff -x -uwb %f"
+     :change-logs-diff-command
+     "svn diff --diff-cmd /usr/bin/diff -x -wbBtU0 %f"
+     :themes (svn))
+    (svn
+     :diff-command "svn diff -x -u %f"
+     :change-logs-diff-command "svn diff --diff-cmd /usr/bin/diff -x -U0 %f"
+     :commit-command "svn commit -F %s %f")
+    (cvs-ws
+     :diff-command "cvs -q diff -uwbBt %f"
+     :change-logs-diff-command "cvs -q diff -wbBtU0 %f"
+     :themes (cvs))
+    (cvs
+     :diff-command "cvs -q diff -u %f"
+     :diff-line-filter "\\? .*"
+     :change-logs-diff-command "cvs -q diff -U0 %f"
+     :commit-command "cvs commit -F %s %f"
+     :failed-command-regexp "^cvs \\[[^]]* aborted\\]")
+    (prcs-ws
+     :diff-command "prcs diff -f -P %n %f -- -uwbBt"
+     :change-logs-diff-command "prcs diff -f -P %n %f -- -wbBtU0"
+     :themes (prcs))
+    (prcs
+     :diff-command "prcs diff -f -P %n %f -- -u"
+     :change-logs-diff-command "prcs diff -f -P %n %f -- -U 0"
+     :commit-command "prcs checkin -f --version-log=%S %n %f"
+     :after-diff-hook (patcher-prcs-diff-convert)
+     :failed-command-regexp "^prcs: Command failed."))
+  "List of predefined themes.
+
+You can add new ones or override these ones in `patcher-themes'.")
+
+(defsubst patcher-themes ()
+  ;; Return the concatenation of user defined and built-in themes.
+  (append patcher-themes patcher-built-in-themes))
+
 
 
 (defgroup patcher-projects nil
@@ -1021,14 +1091,14 @@ settings of Patcher themes (as themes can contain themes)."
   :group 'patcher-themes
   :type 'integer)
 
-(defun patcher-themes-option (themes option level)
+(defun patcher-themes-option (theme-names option level)
   ;; Look for an option in a list of themes.  Note that themes can have the
   ;; :themes option set.  The themes tree (it shouldn't be a graph) is
   ;; traversed in depth first.
-  (let (theme value)
-    (while (and (not value) (setq theme (pop themes)))
-      (setq theme (assoc theme patcher-themes))
-      (or theme (patcher-error "`%s': no such theme" theme))
+  (let (theme-name theme value)
+    (while (and (not value) (setq theme-name (pop theme-names)))
+      (setq theme (assoc theme-name (patcher-themes)))
+      (or theme (patcher-error "`%s': no such theme" theme-name))
       (let ((theme-options (cdr theme)))
 	(setq value (member option theme-options))
 	(unless value
@@ -1449,13 +1519,7 @@ option."
 		    "\n\n"))
       (insert (extent-string
 	       ;; #### NOTE: there is an empty line at the end of this extent.
-	       (patcher-change-log-extent change-log patcher-mail-buffer))))
-    )
-  ;; -2 is because 1/ there's a spurious empty line inserted after the last
-  ;; element, and 2/ because we don't want automatic newlines at the end of
-  ;; the buffer, in case log messages are used as strings (for instance with
-  ;; PRCS).
-  (delete-char -2))
+	       (patcher-change-log-extent change-log patcher-mail-buffer))))))
 
 (defun patcher-logmsg-insert-compressed-change-logs ()
   "Insert compressed ChangeLog entries in the current Patcher LogMsg buffer."
@@ -1464,8 +1528,7 @@ option."
     (patcher-logmsg-insert-change-logs)
     (narrow-to-region beg (point))
     (patcher-logmsg-compress-change-logs)
-    (widen)
-    ))
+    (widen)))
 
 
 ;; #### NOTE: This should be defined in the Mail Buffer section, but defining
@@ -1495,14 +1558,29 @@ When called interactively, use a prefix to override the commit command."
     (and arg (setq patcher-logmsg-commit-command
 		   (read-shell-command "Commit command: "
 				       patcher-logmsg-commit-command)))
+    ;; Make sure that the log buffer ends with one and only one newline
+    ;; character. Empty lines are useless, and I've noticed a bug in Darcs
+    ;; which makes it append the interactive ***END OF DESCRIPTION*** stuff to
+    ;; the log file contents, when it doesn't end with a newline character.
+    ;; Also, note that if the log message is put directly on the command line
+    ;; and not extracted from a file, we take care of removing the final
+    ;; newline.
+    (save-excursion
+      (goto-char (point-max))
+      (cond ((looking-at "\\'")
+	     (skip-chars-backward "\n")
+	     (delete-region (point) (1- (point-max))))
+	    (t
+	     (insert "\n"))))
     (let* ((command
 	    (patcher-command
 	     patcher-project
 	     (replace-in-string
 	      (let (case-fold-search)
-		(replace-in-string patcher-logmsg-commit-command
-				   "%S" (shell-quote-argument
-					 (buffer-substring)) t))
+		(replace-in-string
+		 patcher-logmsg-commit-command
+		 "%S" (shell-quote-argument
+		       (buffer-substring nil (1- (point-max)))) t))
 	      "%s" patcher-logmsg-file-name t)
 	     (when sources
 	       (append (mapcar #'patcher-file-relative-name change-logs)
@@ -1905,7 +1983,7 @@ doing.
 This function removes the PRCS repository-specific path in front of
 filenames to turn the output into a standard diff output.
 This function is meant to be used as part of the :after-diff-hook
-project option"
+project option."
   (goto-char (or beg (point-min)))
   (while (re-search-forward "^\\(Index:\\|---\\|\\+\+\\+\\) " end t)
     (setq beg (point))
@@ -1918,7 +1996,20 @@ project option"
 This function removes the Darcs repository-specific path in front of
 filenames to turn the output into a standard diff output.
 This function is meant to be used as part of the :after-diff-hook
-project option"
+project option."
+  (goto-char (or beg (point-min)))
+  (while (re-search-forward "^\\(---\\|\\+\+\\+\\) " end t)
+    (setq beg (point))
+    (skip-chars-forward "^/")
+    (forward-char 1)
+    (delete-region beg (point))))
+
+(defun patcher-hg-diff-convert (&optional beg end)
+  "Patcher post-processor for Mercurial diffs.
+This function removes the Mercurial repository-specific path in front of
+filenames to turn the output into a standard diff output.
+This function is meant to be used as part of the :after-diff-hook
+project option."
   (goto-char (or beg (point-min)))
   (while (re-search-forward "^\\(---\\|\\+\+\\+\\) " end t)
     (setq beg (point))
