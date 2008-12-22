@@ -1,3 +1,12 @@
+2008-12-22  Aidan Kehoe  <kehoea@parhasard.net>
+
+	* find-func.el (find-function-noselect): 
+	(find-variable-noselect): 
+	(find-definition-noselect): 
+	Call #'symbol-file with two arguments if that is allowing,
+	allowing us to differentiate between variables and functions with
+	the same symbol name. 
+
 2008-02-27  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.78 released.
