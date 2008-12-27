@@ -3,7 +3,7 @@
 	* find-func.el (find-function-noselect): 
 	(find-variable-noselect): 
 	(find-definition-noselect): 
-	Call #'symbol-file with two arguments if that is allowing,
+	Call #'symbol-file with two arguments if that is allowed,
 	allowing us to differentiate between variables and functions with
 	the same symbol name. 
 
