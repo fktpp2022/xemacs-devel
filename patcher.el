@@ -1,12 +1,12 @@
 ;;; patcher.el --- Utility for mailing patch information
 
-;; Copyright (C) 2008 Didier Verna
+;; Copyright (C) 2008, 2009, 2010 Didier Verna
 ;; Copyright (C) 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2007 Didier Verna
 
 ;; Author:        Didier Verna <didier@xemacs.org>
 ;; Maintainer:    Didier Verna <didier@xemacs.org>
 ;; Created:       Tue Sep 28 18:12:43 1999
-;; Last Revision: Wed Feb 27 15:24:31 2008
+;; Last Revision: Wed Feb 10 18:01:21 2010
 ;; Keywords:      maint
 
 
@@ -41,6 +41,20 @@
 
 
 ;; Suggestions for further improvements:
+
+;; #### Check the exit code of processes.
+
+;; #### Add a patcher-aux-buffer minor mode in every auxiliary buffer with
+;; convenient keystrokes, for example one for returning to the main (mail)
+;; buffer.
+
+;; #### When the commit command is displayed, it would be nive to also see a
+;; list of the files involved, for information.
+
+;; #### Replace the ChangeLogs "loaded" flag by a proper refcount, so that
+;; several Patcher instances can work in parallel.
+;; kill-change-logs-after-sending and removal of after-save hooks can then
+;; play on this refcount.
 
 ;; #### Add support for interactive RCSes (hmpf !). For instance, it would be
 ;; neat to answer darcs questions interactively, and then construct the patch
@@ -175,7 +189,7 @@
 ;; Version management
 ;; ===========================================================================
 
-(defconst patcher-version "3.10"
+(defconst patcher-version "3.11"
   "Current version of Patcher.")
 
 ;;;###autoload
@@ -194,7 +208,9 @@
   ;; Print a message, letting XEmacs time to display it.  Also, handle command
   ;; substitution.
   (message (substitute-command-keys (apply 'format msg args)))
-  (sit-for 0))
+  (save-current-buffer
+    ;; sit-for may change the current buffer and we don't want that.
+    (sit-for 0)))
 
 (defsubst patcher-warning (msg &rest args)
   ;; Like `patcher-message, but triggers a Patcher warning instead.
@@ -224,8 +240,7 @@
   (let ((directory-sep-char (if raw directory-sep-char ?/)))
     (or dir (setq dir default-directory))
     (file-relative-name (expand-file-name file (expand-file-name dir))
-			(expand-file-name dir))
-    ))
+			(expand-file-name dir))))
 
 (defsubst patcher-files-string (files)
   ;; Convert FILES to a string of relative file names.  Unless RAW is given,
@@ -245,8 +260,7 @@
       (and (listp file) (setq file (car file)))
       (setq buffer (or (get-file-buffer file)
 		       (and find (find-file-noselect file))))
-      (when buffer (push buffer buffers)))
-    ))
+      (when buffer (push buffer buffers)))))
 
 (defun patcher-save-buffers (buffers)
   ;; Offer to save some buffers.
@@ -354,7 +368,7 @@ see how it's done for the built-in methods."
 (defcustom patcher-default-user-name nil
   "*Default user full name to use when sending a Patcher mail.
 
-If not defined, `user-full-name' is used."
+If nil, `user-full-name' is used."
   :group 'patcher-default
   :type  '(choice (const :tag "user-full-name" nil)
 		  string))
@@ -362,16 +376,16 @@ If not defined, `user-full-name' is used."
 (defcustom patcher-default-user-mail nil
   "*Default user mail address to use when sending a Patcher mail.
 
-If not defined, `user-mail-address' is used."
+If nil, `user-mail-address' is used."
   :group 'patcher-default
   :type '(choice (const :tag "user-mail-address" nil)
 		  string))
 
-(defcustom patcher-default-to-address "xemacs-patches@xemacs.org"
+(defcustom patcher-default-to-address nil
   "*Default To: header value to use when sending a Patcher mail.
 
 This variable is used by all mail methods except the 'gnus one \(see
-`patcher-default-mail-method').  If not defined, it is prompted for."
+`patcher-default-mail-method').  If nil, it is prompted for."
   :group 'patcher-default
   :type '(choice (const :tag "Ask" nil)
 		 string))
@@ -381,8 +395,8 @@ This variable is used by all mail methods except the 'gnus one \(see
 
 This variable is used only in the 'gnus mail method \(see
 `patcher-default-mail-method').  The mail sending process will behave as if
-you had typed `C-u a' in the group buffer on that Gnus group.  If not
-defined, it is prompted for."
+you had typed `C-u a' in the group buffer on that Gnus group.  If nil,
+it is prompted for."
   :group 'patcher-default
   :type  '(choice (const :tag "Ask" nil)
 		  string))
@@ -400,18 +414,19 @@ as appropriate.  This part of the subject is never prompted for.  See
 also `patcher-default-subject' and
 `patcher-default-subject-committed-prefix'."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+	  string))
 
 (defcustom patcher-default-subject-committed-prefix "[COMMIT]"
   "*Default prefix for the subject of Patcher mails.
 
-Same as `patcher-default-subject-prefix', but for committed patches.  If nil,
-keep the normal subject prefix."
+Same as `patcher-default-subject-prefix', but for committed patches.
+If nil, keep the normal subject prefix."
   :group 'patcher-default
   :type '(choice (const :tag "Don't change" nil)
 		 string))
 
-(defcustom patcher-default-subject ""
+(defcustom patcher-default-subject nil
   "*Default subject for Patcher mails.
 
 The following string transformations are performed:
@@ -426,15 +441,17 @@ See also `patcher-default-subject-prefix' and
 `patcher-default-subject-committed-prefix', which are not subject to
 prompting."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+	  string))
 
-(defcustom patcher-default-mail-prologue ""
-  "*Default string to insert at the beginning of every Patcher mail."
+(defcustom patcher-default-mail-prologue nil
+  "*Default prologue for every Patcher mail."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+	  string))
 
 (defcustom patcher-default-change-logs-updating 'automatic
-  "*Controls the way ChangeLog fields are updated.
+  "*Default ChangeLog updating mode.
 
 Possible values and their meaning are:
 - 'automatic: \(the default) Patcher generates ChangeLog skeletons
@@ -449,7 +466,7 @@ Possible values and their meaning are:
 		(const :tag "None" nil)))
 
 (defcustom patcher-default-change-logs-user-name nil
-  "*User full name for generated ChangeLog entries.
+  "*Default user full name for generated ChangeLog entries.
 
 If nil, let `patch-to-change-log' decide what to use.
 Otherwise, it should be a string."
@@ -458,7 +475,7 @@ Otherwise, it should be a string."
 		 (string :tag "Other name")))
 
 (defcustom patcher-default-change-logs-user-mail nil
-  "*User mail address for generated ChangeLog entries.
+  "*Default user mail address for generated ChangeLog entries.
 
 If nil, let `patch-to-change-log' decide what to use.
 Otherwise, it should be a string."
@@ -467,7 +484,7 @@ Otherwise, it should be a string."
 		 (string :tag "Other mail")))
 
 (defcustom patcher-default-change-logs-appearance 'verbatim
-  "*Controls the appearance of ChangeLog entries in Patcher mails.
+  "*Default appearance of ChangeLog entries in Patcher mails.
 
 The values currently supported are:
 - 'verbatim \(the default): ChangeLog entries appear simply as text above
@@ -487,17 +504,18 @@ See also the `patcher-default-change-logs-diff-command' user option."
 		(const :tag "Don't appear in message" nil)))
 
 (defcustom patcher-default-change-logs-prologue "%f addition:"
-  "*Default string to insert just before ChangeLogs in every Patcher mail.
+  "*Default ChangeLogs prologue for every Patcher mail.
 
 This applies when ChangeLog additions appear verbatim in the message.
 A %f occurring in this string will be replaced with the ChangeLog file name
-(relative to the project's directory)."
+\(relative to the project's directory)."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+		 string))
 
 (defcustom patcher-default-diff-prologue-function
   'patcher-default-diff-prologue
-  "*Function used to insert a prologue before each diff output.
+  "*Default function used to insert a prologue before each diff output.
 
 Insertion must occur at current point in current buffer.
 This function should take one argument indicating the kind of diff:
@@ -536,9 +554,10 @@ Otherwise, the project's directory is used."
 
 This is where you would put things like \"runsocks\"."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+		 string))
 
-(defcustom patcher-default-diff-command "cvs -q diff -u %f"
+(defcustom patcher-default-diff-command nil
   "*Default method used by Patcher to generate a patch.
 
 The following string transformations are performed:
@@ -549,25 +568,63 @@ The following string transformations are performed:
       using `patcher-mail-subproject' instead of `patcher-mail' to prepare
       the patch.  Otherwise, the %f will simply be removed."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+		 string))
+
+(defcustom patcher-default-diff-cleaner 'patcher-generic-diff-cleaner
+  "*Default function used for cleaning up a diff.
+
+This function is used to transform RCS-specific diff outputs into
+something more standard, that `patch-to-change-log' can handle."
+  :group 'patcher-default
+  :type '(choice (const :tag "None" nil)
+	  function))
+
+(defcustom patcher-default-diff-header nil
+  "*Default diff header used by Patcher to determine the diff'ed file.
+
+This variable is of the form (REGEXP . NUMBER). REGEXP is used to match
+the beginning of a diff output, and NUMBER is the parenthesized level in
+which to find the file name.
+
+The default value is suitable for a Unix unified diff command output,
+although file names with spaces are not supported."
+  :group 'patcher-default
+  :type '(choice (const :tag "None" nil)
+		 (list regexp
+		       (integer :tag "Old file match number")
+		       (integer :tag "New file match number"))))
 
 (defcustom patcher-default-after-diff-hook nil
-  "*Hook run on the output of a Patcher diff comand.
+  "*Default hook run on the output of a Patcher diff comand.
 
 The functions in this hook should operate on the current buffer and take
 two optional arguments limiting the processing to a buffer region
-(in the absence of arguments, the whole buffer should be processed).
+\(in the absence of arguments, the whole buffer should be processed).
 
 When each function in this hook is run, the point is placed at the
-beginning of the region, and the buffer excursion is saved for you.
-
-There is a special built-in function named `patcher-prcs-diff-convert'
-that can be used in this hook in order to convert a PRCS diff output to
-a traditional one."
+beginning of the region, and the buffer excursion is saved for you."
   :group 'patcher-default
   :type 'hook)
 
-(defcustom patcher-default-diff-line-filter "\\? .*"
+(defcustom patcher-default-notice-change-log-hook nil
+  "*Default hook run every time Patcher notices a new ChangeLog file.
+
+Noticing a ChangeLog file in this context means figuring out that it is
+involved in the current patch. Every function in this hook hook will be
+given the ChangeLog file name, relative to the project's directory, as
+argument."
+  :group 'patcher-default
+  :type 'hook)
+
+(defcustom patcher-default-after-save-change-log-hook nil
+  "*Default hook run after a ChangeLog file is saved.
+
+The functions in this hook are executed in the ChangeLog's buffer."
+  :group 'patcher-default
+  :type 'hook)
+
+(defcustom patcher-default-diff-line-filter nil
   "*Default line filter to pass Patcher diffs through.
 
 When inserting a diff in Patcher mails, lines matching this regexp will
@@ -576,18 +633,19 @@ be excluded.
 Note: the regexp must match the whole line.  Don't add beginning and end
 of line markers to it, Patcher will do this for you.
 
-By default, local files unknown to CVS are filtered out."
+A value of nil (the default) means no line filter."
   :group 'patcher-default
-  :type 'regexp)
+  :type '(choice (const :tag "None" nil)
+		 regexp))
 
-(defcustom patcher-default-change-logs-diff-command "cvs -q diff -U 0 %f"
-  "*Command to use to generate ChangeLog diffs.
+(defcustom patcher-default-change-logs-diff-command 'diff
+  "*Default command to use to generate ChangeLog diffs.
 
 This value is used when the ChangeLog appearance is either 'packed or
 'patch (see the variable `patcher-default-change-logs-appearance').
 
-If set to 'diff, use the same command as for the rest of the patch.
-Otherwise, it should be a string.
+If set to 'diff (the default), use the same command as for the rest of the
+patch. Otherwise, it should be a string.
 
 The following string transformations are performed:
 - %n: the value of the :name project option if set, or the project's name
@@ -609,7 +667,7 @@ this option to t."
   :group 'patcher-default
   :type 'boolean)
 
-(defcustom patcher-default-commit-command "cvs commit -F %s %f"
+(defcustom patcher-default-commit-command nil
   "*Default method used by Patcher to commit a patch.
 
 The following string transformations are performed:
@@ -620,30 +678,42 @@ The following string transformations are performed:
 - %S: the commit log message itself (quoted to prevent shell expansion).
 - %f: the files affected by the patch.  These files can be specified by using
      `patcher-mail-subproject' instead of `patcher-mail' to prepare the patch.
-      Otherwise, the %f will simply be removed."
+      Otherwise, the %f will simply be removed.
+
+- %?f{xxx}: this construct is an \"if %f\" form: if %f expands to something,
+	    this construct expands to `xxx'. Otherwise, its value is
+	    discarded. See the `git' built-in themes for an example of use
+	    (in `patcher-built-in-themes').
+- %!f{xxx}: this construct is an \"if not %f\" form: if %f expands to nothing,
+	    this construct expands to `xxx'. Otherwise, its value is
+	    discarded. See the `git' built-in themes for an example of use
+	    (in `patcher-built-in-themes')."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+		 string))
 
 (defcustom patcher-default-confirm-commits t
-  "*Whether Patcher asks for a confirmation before doing a commit."
+  "*Whether Patcher asks for a confirmation before doing a commit by default."
   :group 'patcher-default
   :type 'boolean)
 
 (defcustom patcher-default-committed-notice
   "NOTE: This patch has been committed."
-  "*Notice added to a mail when the patch is committed before sending."
+  "*Default notice added to a mail after a commit."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+		 string))
 
-(defcustom patcher-default-failed-command-regexp "^cvs \\[[^]]* aborted\\]"
+(defcustom patcher-default-failed-command-regexp nil
   "*Default regular expression for matching the result of a failed command.
 
 Commands in question are the diff and the commit one."
   :group 'patcher-default
-  :type 'regexp)
+  :type '(choice (const :tag "None" nil)
+		 regexp))
 
 (defcustom patcher-default-log-message-items '(subject)
-  "*Elements used to initialize a Patcher commit log message.
+  "*Default elements used to initialize a Patcher commit log message.
 
 This is nil, or a list of the following items:
 - 'subject: the subject of the corresponding Patcher mail (sans the prefix),
@@ -659,16 +729,17 @@ This is nil, or a list of the following items:
 
 (defcustom patcher-default-change-logs-separator
   "-------------------- ChangeLog entries follow: --------------------"
-  "*ChangeLog entries separator for Patcher commit log messages.
+  "*Default ChangeLog entries separator for Patcher commit log messages.
 
 Either nil, or a string which will be inserted in a line of its own.
 
 See also the function `patcher-logmsg-insert-change-logs'."
   :group 'patcher-default
-  :type 'string)
+  :type '(choice (const :tag "None" nil)
+		 string))
 
 (defcustom patcher-default-edit-log-message t
-  "*Whether Patcher lets you edit the commit log message.
+  "*Whether Patcher lets you edit the commit log message by default.
 
 If nil, Patcher will directly use the initialization value \(see
 `patcher-default-init-log-message')."
@@ -676,7 +747,7 @@ If nil, Patcher will directly use the initialization value \(see
   :type 'boolean)
 
 (defcustom patcher-default-kill-source-files-after-sending t
-  "*Whether to kill source files after sending the mail.
+  "*Whether to kill source files after sending the mail be default.
 
 This is effective only when sources files have not been killed already
 \(see the variable `patcher-default-kill-source-files-after-diffing').
@@ -686,12 +757,13 @@ That feature is not implemented yet."
   :type 'boolean)
 
 (defcustom patcher-default-kill-change-logs-after-sending t
-  "*Whether to kill the ChangeLog files after sending the mail."
+  "*Whether to kill the ChangeLog files after sending the mail by default."
   :group 'patcher-default
   :type 'boolean)
 
 (defcustom patcher-default-kill-source-files-after-diffing t
-  "*Whether to kill source files after building the ChangeLog skeletons.
+  "*Whether to kill source files after building the ChangeLog skeletons
+by default.
 
 These files are loaded temporarily by `patch-to-change-log'.  If this
 variable is non nil, `patch-to-change-log' will be instructed to remove
@@ -758,7 +830,8 @@ in `patcher-themes' or `patcher-built-in-themes'."
     (list :inline t :tag "Subject prefix"
 	  :format "%{%t%}: %v"
 	  (const  :tag "" :value :subject-prefix)
-	  string)
+	  (choice (const :tag "None" nil)
+		  string))
     (list :inline t :tag "Subject committed prefix"
 	  :format "%{%t%}: %v"
 	  (const  :tag "" :value :subject-committed-prefix)
@@ -767,11 +840,13 @@ in `patcher-themes' or `patcher-built-in-themes'."
     (list :inline t :tag "Subject"
 	  :format "%{%t%}: %v"
 	  (const  :tag "" :value :subject)
-	  string)
+	  (choice (const :tag "None" nil)
+		  string))
     (list :inline t :tag "Mail prologue"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :mail-prologue)
-	  string)
+	  (choice (const :tag "None" nil)
+		  string))
     (list :inline t :tag "ChangeLogs updating"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :change-logs-updating)
@@ -798,7 +873,8 @@ in `patcher-themes' or `patcher-built-in-themes'."
     (list :inline t :tag "ChangeLogs prologue"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :change-logs-prologue)
-	  string)
+	  (choice (const :tag "None" nil)
+		  string))
     (list :inline t :tag "Diff prologue function"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :diff-prologue-function)
@@ -813,19 +889,43 @@ in `patcher-themes' or `patcher-built-in-themes'."
     (list :inline t :tag "Pre command"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :pre-command)
-	  string)
+	  (choice (const :tag "None" nil)
+		  string))
     (list :inline t :tag "Diff command"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :diff-command)
+	  ;; #### NOTE: nil forbidden.
 	  string)
+    (list :inline t :tag "Diff cleaner"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :diff-cleaner)
+	  (choice (const :tag "None" nil)
+		  function))
+    (list :inline t :tag "Diff header"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :diff-header)
+	  ;; #### NOTE: nil forbidden.
+	  (list regexp
+		(integer :tag "Old file match number")
+		(integer :tag "New file match number")))
+    ;; #### NOTE: this feature obsolete and not documented anymore.
     (list :inline t :tag "After diff hook"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :after-diff-hook)
 	  hook)
+    (list :inline t :tag "Notice ChangeLog hook"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :notice-change-log-hook)
+	  hook)
+    (list :inline t :tag "After save ChangeLog hook"
+	  :format "%{%t%}: %v"
+	  (const :tag "" :value :after-save-change-log-hook)
+	  hook)
     (list :inline t :tag "Diff line filter"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :diff-line-filter)
-	  regexp)
+	  (choice (const :tag "None" nil)
+		  regexp))
     (list :inline t :tag "ChangeLogs diff command"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :change-logs-diff-command)
@@ -838,6 +938,7 @@ in `patcher-themes' or `patcher-built-in-themes'."
     (list :inline t :tag "Commit command"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :commit-command)
+	  ;; #### NOTE: nil forbidden.
 	  string)
     (list :inline t :tag "Confirm commits"
 	  :format "%{%t%}: %v"
@@ -846,11 +947,13 @@ in `patcher-themes' or `patcher-built-in-themes'."
     (list :inline t :tag "Committed notice"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :committed-notice)
-	  string)
+	  (choice (const :tag "None" nil)
+		  string))
     (list :inline t :tag "Failed command regexp"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :failed-command-regexp)
-	  regexp)
+	  (choice (const :tag "None" nil)
+		  regexp))
     (list :inline t :tag "Log message items"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :log-message-items)
@@ -860,7 +963,8 @@ in `patcher-themes' or `patcher-built-in-themes'."
     (list :inline t :tag "ChangeLogs separator"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :change-logs-separator)
-	  string)
+	  (choice (const :tag "None" nil)
+		  string))
     (list :inline t :tag "Edit log message"
 	  :format "%{%t%}: %v"
 	  (const :tag "" :value :edit-log-message)
@@ -924,44 +1028,89 @@ See also `patcher-max-theme-depth'."
 		 ;; #### `patcher-project-options-custom-type'.
 		 (repeat :inline t :tag "Options"
 			 (choice :inline t :value (:mail-method compose-mail)
-				 ,@patcher-project-options-custom-type))
-		 )))
+				 ,@patcher-project-options-custom-type)))))
 
 (defconst patcher-built-in-themes
-  '((mercurial-ws
-     :diff-command "hg diff -wbB %f"
+  '((git-index-ws
+     :diff-command "git diff -b -w -M --no-prefix --cached%?f{ -- }%f"
+     :change-logs-diff-command
+     "git diff -b -w -U0 --no-prefix --cached%?f{ -- }%f"
+     :themes (git-index ws))
+    (git-index
+     :notice-change-log-hook (patcher-git-intent-to-add)
+     :after-save-change-log-hook (patcher-git-add)
+     :diff-command "git diff -M --no-prefix --cached%?f{ -- }%f"
+     :change-logs-diff-command "git diff -U0 --no-prefix --cached%?f{ -- }%f"
+     :commit-command "git commit -F %s"
+     :themes (git))
+    (git-ws
+     :diff-command "git diff -b -w --no-prefix HEAD%?f{ -- }%f"
+     :change-logs-diff-command "git diff -b -w -U0 --no-prefix HEAD%?f{ -- }%f"
+     :themes (git ws))
+    (git
+     :diff-command "git diff --no-prefix HEAD%?f{ -- }%f"
+     :diff-header ("\
+^diff .*\n\
+\\(\\(deleted file\\|new file\\).*\n\\)?\
+\\(similarity \\)?index .*\n\
+\\(--- \\|rename from \\)\\(\\S-+\\).*\n\
+\\(\\+\\+\\+ \\|rename to \\)\\(\\S-+\\).*"
+		   5 7)
+     :change-logs-diff-command "git diff -U0 --no-prefix HEAD%?f{ -- }%f"
+     :commit-command "git commit %!f{-a }-F %s%?f{ -- }%f")
+    (mercurial-ws
+     :diff-command "hg diff --git -wbB %f"
      :change-logs-diff-command "hg extdiff -o -wbBtU0 %f"
-     :themes (mercurial))
+     :themes (mercurial ws))
     (mercurial
-     :diff-command "hg diff %f"
+     :diff-command "hg diff --git %f"
+     :diff-header ("\
+^diff .*\n\
+\\(\\(deleted file\\|new file\\).*\n\\)?\
+\\(--- \\(a/\\)?\\|rename from \\|copy from \\)\\(\\S-+\\).*\n\
+\\(\\+\\+\\+ \\(b/\\)?\\|rename to \\|copy to \\)\\(\\S-+\\).*"
+		   5 8)
      :change-logs-diff-command "hg extdiff -o -U0 %f"
-     :commit-command "hg commit --logfile %s %f"
-     :after-diff-hook (patcher-hg-diff-convert))
+     :commit-command "hg commit --logfile %s %f")
     (darcs-ws
      :diff-command "darcs diff --diff-opts -uwbBt %f"
      :change-logs-diff-command "darcs diff --diff-opts -wbBtU0 %f"
-     :themes (darcs))
+     :themes (darcs ws))
     (darcs
      :diff-command "darcs diff -u %f"
+     :diff-header ("\
+^diff .*\n\
+--- old-.*?/\\(.*?\\)\t.*\n\
+\\+\\+\\+ new-.*?/\\(.*?\\)\t.*"
+		   1 2)
      :change-logs-diff-command "darcs diff --diff-opts -U0 %f"
      :commit-command "darcs record -a --logfile %s --delete-logfile %f"
-     :after-diff-hook (patcher-darcs-diff-convert)
      :failed-command-regexp "^darcs failed:")
     (svn-ws
      :diff-command "svn diff -x -uwb %f"
      :change-logs-diff-command
      "svn diff --diff-cmd /usr/bin/diff -x -wbBtU0 %f"
-     :themes (svn))
+     :themes (svn ws))
     (svn
      :diff-command "svn diff -x -u %f"
+     :diff-header ("\
+^Index: \\(.\\|\n\\)+?\n\
+--- \\(.*?\\)\t.*\n\
+\\+\\+\\+ \\(.*?\\)\t.*"
+		   2 3)
      :change-logs-diff-command "svn diff --diff-cmd /usr/bin/diff -x -U0 %f"
      :commit-command "svn commit -F %s %f")
     (cvs-ws
      :diff-command "cvs -q diff -uwbBt %f"
      :change-logs-diff-command "cvs -q diff -wbBtU0 %f"
-     :themes (cvs))
+     :themes (cvs ws))
     (cvs
      :diff-command "cvs -q diff -u %f"
+     :diff-header ("\
+^Index: \\(.\\|\n\\)+?\n\
+--- \\(.*?\\)\t.*\n\
+\\+\\+\\+ \\(.*?\\)\t.*"
+		   2 3)
      :diff-line-filter "\\? .*"
      :change-logs-diff-command "cvs -q diff -U0 %f"
      :commit-command "cvs commit -F %s %f"
@@ -969,13 +1118,21 @@ See also `patcher-max-theme-depth'."
     (prcs-ws
      :diff-command "prcs diff -f -P %n %f -- -uwbBt"
      :change-logs-diff-command "prcs diff -f -P %n %f -- -wbBtU0"
-     :themes (prcs))
+     :themes (prcs ws))
     (prcs
      :diff-command "prcs diff -f -P %n %f -- -u"
+     :diff-header ("\
+^Index: .*\n\
+--- \\(.*?\\)/\\(\\S-+\\) .*\n\
+\\+\\+\\+ \\(.*?\\)/\\(\\S-+\\) .*"
+		   2 4)
      :change-logs-diff-command "prcs diff -f -P %n %f -- -U 0"
      :commit-command "prcs checkin -f --version-log=%S %n %f"
-     :after-diff-hook (patcher-prcs-diff-convert)
-     :failed-command-regexp "^prcs: Command failed."))
+     :failed-command-regexp "^prcs: Command failed.")
+    (ws
+     :committed-notice "\
+NOTE: This patch has been committed. The version below is informational only.
+In particular, whitespace difference have been removed."))
   "List of predefined themes.
 
 You can add new ones or override these ones in `patcher-themes'.")
@@ -1016,9 +1173,7 @@ to find it at different places:
 				       :format "%{%t%}: %v"
 				       (const :tag "" :value :inheritance)
 				       (repeat :tag "From"
-					       (string :tag "Project")))))
-		 ))
-  )
+					       (string :tag "Project"))))))))
 
 (defcustom patcher-subprojects '()
   "*List of Patcher subproject descriptors.
@@ -1065,9 +1220,7 @@ the latter will also let you modify this set."
 				       :format "%{%t%}: %v"
 				       (const :tag "" :value :files)
 				       (repeat :format "\n%v%i\n" file))
-				 ,@patcher-project-options-custom-type))
-		 ))
-  )
+				 ,@patcher-project-options-custom-type)))))
 
 
 ;; Project descriptors Accessors =============================================
@@ -1110,9 +1263,8 @@ Either you have an infinite loop in your theme's :themes option, or you should
 increase the value of `patcher-max-theme-depth'"
 	       (car theme)))
 	    (setq value
-		  (patcher-themes-option (cadr subthemes) option (1+ level)))
-	    ))
-	))
+		  (patcher-themes-option
+		   (cadr subthemes) option (1+ level)))))))
     value))
 
 (defcustom patcher-max-inheritance-depth 8
@@ -1140,8 +1292,7 @@ increase the value of `patcher-max-inheritance-depth'"
     (unless value
       (let ((themes (member :themes options)))
 	(when themes
-	  (setq value (patcher-themes-option (cadr themes) option 0)))
-	))
+	  (setq value (patcher-themes-option (cadr themes) option 0)))))
     ;; Try to find the option in inherited projects.  Note that inherited
     ;; projects can have their :inherit option set in turn.  The inheritance
     ;; tree (it shouldn't be a graph) is traverse in depth first.
@@ -1155,8 +1306,7 @@ increase the value of `patcher-max-inheritance-depth'"
 	    ;; #### FIXME: what happens if we inherit from something like a
 	    ;; #### subproject which is unrelated to the current project ?
 	    (setq value (patcher-project-option-1 (assoc proj patcher-projects)
-						  option (1+ level)))))
-	))
+						  option (1+ level)))))))
     ;; Now some checkings.
     (when (and (eq option :files) value)
       (if is-subproject
@@ -1173,21 +1323,27 @@ increase the value of `patcher-max-inheritance-depth'"
 	(setq value nil)))
     value))
 
-(defun patcher-project-option (project option)
+(defun patcher-project-option (project option &optional non-nil)
   ;; Returns either a project's option, or the patcher-default-* value.
-  (let ((opt (patcher-project-option-1 project option 0)))
-    (if opt
-	(cadr opt)
-      (symbol-value
-       (intern-soft
-	(concat "patcher-default-" (substring (symbol-name option) 1))))
-      )))
+  ;; If NON-NIL, barf on null value.
+  (let* ((opt (patcher-project-option-1 project option 0))
+	 (val (if opt
+		  (cadr opt)
+		(symbol-value
+		 (intern-soft
+		  (concat "patcher-default-"
+			  (substring (symbol-name option) 1)))))))
+    (if val
+	val
+      (when non-nil
+	(patcher-error "Project %s: option %s is null"
+		       (patcher-project-patcher-name project)
+		       option)))))
 (put 'patcher-project-option 'lisp-indent-function 1)
 
 (defsubst patcher-project-name (project)
   (let ((name (patcher-project-option project :name)))
-    (or name (patcher-project-patcher-name project))
-    ))
+    (or name (patcher-project-patcher-name project))))
 
 (defun patcher-project-directory (project)
   ;; Returns the project directory of PROJECT, possibly expanded as a project
@@ -1261,37 +1417,42 @@ increase the value of `patcher-max-inheritance-depth'"
 	(patcher-name (patcher-project-patcher-name project))
 	case-fold-search)
     (replace-in-string (replace-in-string str "%N" patcher-name)
-		       "%n" name)
-    ))
+		       "%n" name)))
 
 (defun patcher-command (project command &optional files)
   ;; Build a Patcher command from COMMAND that applies to FILES.
-  ;; This involves %n and %f substitution, and :pre-command handling.
+  ;; This involves %n, %f %?f and %?f substitutions, as well as :pre-command
+  ;; handling.
 
   ;; 1/ %n substitution:
   (setq command (patcher-substitute-name project command))
 
-  ;; 2/ Force Unix syntax, and replace a %f in COMMAND with the files
-  ;; (if any) converted to a string, or append it to the end of STR.
-  (setq files (if files
-		  (replace-in-string (mapconcat #'identity files " ")
-				     "\\\\" "/")
-		""))
-  (cond ((string-match "%f" command)
-	 (setq command (replace-in-string
-			(replace-in-string command "%f" files)
-			"[ \t]+$" "")))
-	((> (length files) 0)
-	 (setq command (concat command " " files)))
-	)
+  ;; 2/ %?f and %!f substitution:
+  (setq command (replace-in-string command "%!f{\\(.*?\\)}"
+				   (if files "" "\\1")))
+  (setq command (replace-in-string command "%\\?f{\\(.*?\\)}"
+				   (if files "\\1" "")))
 
-  ;; 3/ Prepend the :pre-command option to COMMAND, if any.
+  ;; 3/ %f substitution (force Unix syntax):
+  (setq command (replace-in-string command "%f"
+				   (if files
+				       (replace-in-string
+					(mapconcat #'identity files " ")
+					"\\\\" "/")
+				     "") t))
+
+  ;; 4/ Prepend the :pre-command option to COMMAND, if any:
   (let ((precmd (patcher-project-option project :pre-command)))
     (when (> (length precmd) 0)
-      (setq command (concat precmd " " command))
-      ))
+      (setq command (concat precmd " " command))))
+
+  ;; 5/ Final cosmetic cleanup:
+  (setq command (replace-in-string command "[ \t]+" " " t))
+
+  ;; 6/ You got it.
   command)
 
+;; #### FIXME: we should check the exist status.
 (defsubst patcher-call-process (command &optional buffer)
   ;; Call a shell process which executes COMMAND (a string) with output to
   ;; BUFFER (the current buffer by default).
@@ -1379,9 +1540,7 @@ Buffer is missing %s ChangeLog entr%s to do the count."
 			     (progn (beginning-of-line) (point)))
 			(point-max)))
 	      (set-extent-properties (setq extent (make-extent beg end))
-		`(patcher ,mail))
-	      ))
-	  )))
+		`(patcher ,mail)))))))
     extent))
 
 
@@ -1450,8 +1609,7 @@ Buffer is missing %s ChangeLog entr%s to do the count."
 		    (if (looking-at "[ \t]+")
 			(delete-region p (match-end 0))))
 		(delete-region p end)
-		(insert " "))))
-	  )))
+		(insert " ")))))))
     ;; Shrink extra blank lines.
     (let ((blank-line "^\\s-*$"))
       (goto-char (point-min))
@@ -1461,8 +1619,7 @@ Buffer is missing %s ChangeLog entr%s to do the count."
 	(delete-blank-lines))
       (goto-char (point-min))
       (if (looking-at blank-line)
-	  (delete-blank-lines)))
-    ))
+	  (delete-blank-lines)))))
 
 
 ;; Patcher LogMsg mode ======================================================
@@ -1486,12 +1643,10 @@ Buffer is missing %s ChangeLog entr%s to do the count."
 	      (skip-chars-forward " \t\f\r")
 	      (unless (eq (point) (point-at-eol))
 		(setq subject
-		      (buffer-substring (point) (point-at-eol))))))
-	  )))
+		      (buffer-substring (point) (point-at-eol)))))))))
     (let ((doit (> (length subject) 0)))
       (when doit (insert subject))
-      doit)
-    ))
+      doit)))
 
 (defun patcher-logmsg-insert-change-logs (&optional separator)
   "Insert ChangeLog entries in the current Patcher LogMsg buffer at point.
@@ -1572,19 +1727,21 @@ When called interactively, use a prefix to override the commit command."
 	     (delete-region (point) (1- (point-max))))
 	    (t
 	     (insert "\n"))))
-    (let* ((command
-	    (patcher-command
-	     patcher-project
-	     (replace-in-string
-	      (let (case-fold-search)
-		(replace-in-string
-		 patcher-logmsg-commit-command
-		 "%S" (shell-quote-argument
-		       (buffer-substring nil (1- (point-max)))) t))
-	      "%s" patcher-logmsg-file-name t)
-	     (when sources
-	       (append (mapcar #'patcher-file-relative-name change-logs)
-		       sources)))))
+    (let ((command patcher-logmsg-commit-command))
+      (setq command
+	    (let (case-fold-search)
+	      (replace-in-string
+	       command
+	       "%S" (shell-quote-argument
+		     (buffer-substring nil (1- (point-max)))) t)))
+      (setq command
+	    (replace-in-string command "%s" patcher-logmsg-file-name t))
+      (setq command
+	    (patcher-command patcher-project command
+			     (when sources
+			       (append (mapcar #'patcher-file-relative-name
+					       change-logs)
+				       sources))))
       ;; Maybe display the commit command, and make sure the user agrees.
       (when (or (not confirm-commits)
 		(save-window-excursion
@@ -1607,16 +1764,21 @@ When called interactively, use a prefix to override the commit command."
 	;; e.g. if the commit failed and needs to be redone (we try to detect
 	;; this, but we might not succeed in all cases.).
 	;; Try to see if the commit failed.
-	(with-current-buffer output-buffer
-	  (goto-char (point-min))
-	  (when (re-search-forward (patcher-project-option patcher-project
-				     :failed-command-regexp) nil t)
-	    (display-buffer output-buffer t)
-	    (with-current-buffer log-buffer
-	      ;; make sure substitute-command-keys is run in the right buffer
-	      (patcher-error "\
+	;; #### FIXME: we need to check the exit code !!
+	(let ((failed-command-regexp
+	       (patcher-project-option patcher-project
+		 :failed-command-regexp)))
+	  (when failed-command-regexp
+	    (with-current-buffer output-buffer
+	      (goto-char (point-min))
+	      (when (re-search-forward failed-command-regexp nil t)
+		(display-buffer output-buffer t)
+		(with-current-buffer log-buffer
+		  ;; make sure substitute-command-keys is run in the right
+		  ;; buffer
+		  (patcher-error "\
 Error during commit.  Please fix the problem and type \
-\\[patcher-logmsg-commit] to try again."))))
+\\[patcher-logmsg-commit] to try again."))))))
 	;; Otherwise, record the successful commit in the mail message.
 	;; #### NOTE: it is normal to protect the re-search-forward calls
 	;; #### against errors, because when the `fake mail' method is used,
@@ -1640,8 +1802,7 @@ Error during commit.  Please fix the problem and type \
 		    (goto-char (extent-start-position extent))
 		    (delete-region (point) (extent-end-position extent)))
 		  (insert subject-committed-prefix)
-		  (and (looking-at "\\S-") (insert " ")))
-		))
+		  (and (looking-at "\\S-") (insert " ")))))
 	    ;; Insert the `committed' notice:
 	    (goto-char (point-min))
 	    (when (re-search-forward
@@ -1651,15 +1812,13 @@ Error during commit.  Please fix the problem and type \
 	      (let ((notice (patcher-project-option patcher-project
 			      :committed-notice)))
 		(when (> (length notice) 0)
-		  (insert notice "\n"))))
-	    ))
+		  (insert notice "\n"))))))
 	;; Bury the log message (see above).  Remove the log message window
 	;; and display the output buffer.
 	(bury-buffer log-buffer)
 	(set-window-configuration pre-commit-window-config)
 	(display-buffer output-buffer t))
-      (and runbuf (bury-buffer runbuf))
-      )))
+      (and runbuf (bury-buffer runbuf)))))
 
 (defun patcher-logmsg-init-message ()
   "(Re)Init the log message in the current Patcher LogMsg buffer.
@@ -1687,8 +1846,7 @@ This is done conforming to the :log-message-items project option."
     (if edit-log-message
 	(patcher-message "\
 Edit the log message, and press \\[patcher-logmsg-commit] when done.")
-      (patcher-logmsg-commit))
-    ))
+      (patcher-logmsg-commit))))
 
 (defcustom patcher-logmsg-mode-hook nil
   "*Hook to run after setting up Patcher-Logmsg mode."
@@ -1789,8 +1947,7 @@ doing.
   (when extent
     (delete-region (extent-start-position extent) (extent-end-position extent)
 		   (extent-object extent))
-    (delete-extent extent)
-    ))
+    (delete-extent extent)))
 
 (defun patcher-parse-region (&optional min max buffer)
   ;; Parse a diff output between MIN and MAX in BUFFER.  Defaults to point min,
@@ -1800,86 +1957,123 @@ doing.
   ;; 'patcher-source = <absolute filename> for source files.
   ;; Return non nil if an error occured.
   (with-current-buffer (or buffer (current-buffer))
-    (let ((file-re1 "^Index: \\(\\S-*\\)");; for archive  diff
-	  (file-re "^\\+\\+\\+ \\(\\S-*\\)");; for standard diff
-	  (basename-re "\\`\\(.*\\)/\\(.*\\)\\'")
-	  (min (or min (point-min)))
-	  (max (or max (point-max)))
-	  change-log file absfile dirname beg end)
+    (let* ((diff-header (patcher-project-option patcher-project
+			  :diff-header t))
+	   (regexp         (nth 0 diff-header))
+	   (old-file-match (nth 1 diff-header))
+	   (new-file-match (nth 2 diff-header))
+	   (basename-re "\\`\\(.*\\)/\\(.*\\)\\'")
+	   (min (or min (point-min)))
+	   (max (or max (point-max)))
+	   change-log
+	   old-file old-absfile old-dirname
+	   new-file new-absfile new-dirname
+	   beg end)
       (save-excursion
 	(goto-char min)
-	(save-excursion
-	  (and (re-search-forward file-re1 max t)
-	       (setq file-re file-re1)))
-	(while (re-search-forward file-re max t)
-	  (setq file (match-string 1))
-	  (if (string-match basename-re file)
-	      (setq dirname  (match-string 1 file))
-	    (setq dirname ""))
-	  (setq absfile (expand-file-name file default-directory))
-	  (setq beg (point-at-bol))
+	(while (re-search-forward regexp max t)
+	  (setq beg (match-beginning 0))
+	  (setq old-file (match-string old-file-match))
+	  (setq new-file (match-string new-file-match))
+	  (if (string= old-file "/dev/null")
+	      (setq old-file nil)
+	    (if (string-match basename-re old-file)
+		(setq old-dirname  (match-string 1 old-file))
+	      (setq old-dirname ""))
+	    (setq old-absfile (expand-file-name old-file default-directory)))
+	  (if (string= new-file "/dev/null")
+	      (setq new-file nil)
+	    (if (string-match basename-re new-file)
+		(setq new-dirname  (match-string 1 new-file))
+	      (setq new-dirname ""))
+	    (setq new-absfile (expand-file-name new-file default-directory)))
 	  (setq end (or (save-excursion
-			  (and (re-search-forward file-re max t)
-			       (point-at-bol)))
+			  (and (re-search-forward regexp max t)
+			       (match-beginning 0)))
 			max))
+	  ;; #### NOTE: the extent properties below are set in relation with
+	  ;; NEW-FILE, unless we're facing a deletion, in which case we use
+	  ;; OLD-FILE instead.
 	  (setq change-log
 		(with-temp-buffer
-		  (cd (expand-file-name dirname default-directory))
+		  (cd (expand-file-name (or new-dirname old-dirname)
+					default-directory))
 		  (find-change-log)))
 	  (let ((extent (make-extent beg end)))
 	    (set-extent-properties extent '(start-open t duplicable t))
 	    (set-extent-property extent
-				 (if (string= change-log absfile)
+				 (if (string= change-log
+					      (or new-absfile old-absfile))
 				     'patcher-change-log
 				   'patcher-source)
-				 absfile)))
+				 (or new-absfile old-absfile))))
 	(goto-char min)
-	(re-search-forward (patcher-project-option patcher-project
-			     :failed-command-regexp)
-			   max t))
-      )))
+	;; #### FIXME: we need to check the exit code !!
+	(let ((failed-command-regexp
+	       (patcher-project-option patcher-project
+		 :failed-command-regexp)))
+	  (when failed-command-regexp
+	    (re-search-forward failed-command-regexp max t)))))))
 
 (defun patcher-generate-change-logs (&optional min max buffer)
   ;; Generate ChangeLog skeletons based on the diff between MIN and MAX in
   ;; BUFFER.  Defaults to point min, point max and current buffer respectively.
   ;; Check `patcher-mail-buffer' first because if that is non nil, we're
   ;; in an auxiliary buffer.  Otherwise, we're in a Patcher mail one.
-  (let ((mailbuf (or patcher-mail-buffer (current-buffer))))
-    (with-current-buffer (or buffer (current-buffer))
-      (patcher-with-progression "Generating ChangeLog skeletons"
-	(save-restriction
-	  (require 'add-log)
-	  (narrow-to-region (or min (point-min)) (or max (point-max)))
-	  (patch-to-change-log
-	   default-directory
-	   :my-name (or (patcher-project-option patcher-project
-			  :change-logs-user-name)
-			(patcher-project-option patcher-project
-			  :user-name))
-	   :my-email (or (patcher-project-option patcher-project
-			   :change-logs-user-mail)
-			 (patcher-project-option patcher-project
-			   :user-mail))
-	   :keep-source-files
-	   (not (patcher-project-option patcher-project
-		  :kill-source-files-after-diffing))
-	   :extent-property 'patcher
-	   :extent-property-value mailbuf)))
+  (patcher-with-progression "Generating ChangeLog skeletons"
+    (let ((mailbuf (or patcher-mail-buffer (current-buffer))))
+      (with-current-buffer (or buffer (current-buffer))
+	;; #### NOTE: before version 3.11, every diff output was cleaned up by
+	;; after-diff hooks to remove (some of the) RCS specific syntax. This
+	;; isn't the case anymore so in order for patch-to-change-log to keep
+	;; on working, we need to do this cleanup here.
+	(let ((directory default-directory)
+	      (project patcher-project)
+	      (diff-cleaner
+	       (patcher-project-option patcher-project :diff-cleaner))
+	      (diff-header
+	       (patcher-project-option patcher-project :diff-header t))
+	      (string (buffer-substring (or min (point-min))
+					(or max (point-max)))))
+	  (with-string-as-buffer-contents string
+	    (require 'add-log)
+	    (beginning-of-buffer)
+	    (when diff-cleaner
+	      (save-excursion (funcall diff-cleaner diff-header)))
+	    (patch-to-change-log directory
+	       :my-name (or (patcher-project-option project
+			      :change-logs-user-name)
+			    (patcher-project-option project
+			      :user-name))
+	       :my-email (or (patcher-project-option project
+			       :change-logs-user-mail)
+			     (patcher-project-option project
+			       :user-mail))
+	       :keep-source-files
+	       (not (patcher-project-option patcher-project
+		      :kill-source-files-after-diffing))
+	       :extent-property 'patcher
+	       :extent-property-value mailbuf))))
       ;; patch-to-change-log has the unfortunate side effect of burying all
       ;; the ChangeLog buffers when it's done.  This is exactly the opposite of
       ;; what we want, since once the ChangeLogs have been generated, the next
       ;; step is to go visit them.  so put them (in order!) directly below the
       ;; current buffer.
-      (let ((topbuf (car (buffer-list))))
+      (let ((topbuf (car (buffer-list)))
+	    (after-save-change-log-hook
+	     (patcher-project-option patcher-project
+	       :after-save-change-log-hook)))
 	(dolist (x (patcher-files-buffers
 		    (symbol-value-in-buffer 'patcher-change-logs mailbuf)))
+	  (with-current-buffer x
+	    (dolist (hook after-save-change-log-hook)
+	      (add-hook 'after-save-hook hook nil t)))
 	  (bury-buffer x topbuf)
 	  ;; window-start ends up past the newly inserted entry, so fix that.
 	  (with-current-buffer x
 	    (let ((ex (patcher-extent 'patcher mailbuf)))
 	      (and ex (goto-char (extent-start-position ex))))))
-	(bury-buffer topbuf (car (buffer-list))))
-      )))
+	(bury-buffer topbuf (car (buffer-list)))))))
 
 (defun patcher-ungenerate-change-logs ()
   ;; Delete ChangeLog skeletons created by a former call to
@@ -1936,14 +2130,12 @@ doing.
 	 (insert name " source patch:\n"
 		 "Diff command:   " source-diff "\n"
 		 "Files affected: " source-files "\n"
-		 "\n")
-	 )
+		 "\n"))
 	((eq kind 'change-logs)
 	 (insert name " ChangeLog patch:\n"
 		 "Diff command:   " change-log-diff "\n"
 		 "Files affected: " change-log-files "\n"
-		 "\n")
-	 )
+		 "\n"))
 	((eq kind 'mixed)
 	 (insert name " patch:\n")
 	 (if (not change-log-diff)
@@ -1954,9 +2146,7 @@ doing.
 		   "Files affected:               " change-log-files "\n"
 		   "Source files diff command:    " source-diff "\n"
 		   "Files affected:               " source-files "\n"))
-	 (insert "\n")
-	 )
-	))
+	 (insert "\n"))))
 
 (defun patcher-insert-diff (buffer)
   ;; Insert the diff created in auxiliary BUFFER, and create the patcher-diff
@@ -1975,47 +2165,34 @@ doing.
 	  (setq pos (point buffer))))
       (insert (buffer-substring pos nil buffer)))
     (set-extent-properties (make-extent patcher-diff-marker (point))
-      '(start-open t patcher-diff t))
-    ))
+      '(start-open t patcher-diff t))))
 
-(defun patcher-prcs-diff-convert (&optional beg end)
-  "Patcher post-processor for PRCS diffs.
-This function removes the PRCS repository-specific path in front of
-filenames to turn the output into a standard diff output.
-This function is meant to be used as part of the :after-diff-hook
-project option."
-  (goto-char (or beg (point-min)))
-  (while (re-search-forward "^\\(Index:\\|---\\|\\+\+\\+\\) " end t)
-    (setq beg (point))
-    (skip-chars-forward "^/")
-    (forward-char 1)
-    (delete-region beg (point))))
 
-(defun patcher-darcs-diff-convert (&optional beg end)
-  "Patcher post-processor for Darcs diffs.
-This function removes the Darcs repository-specific path in front of
-filenames to turn the output into a standard diff output.
-This function is meant to be used as part of the :after-diff-hook
-project option."
-  (goto-char (or beg (point-min)))
-  (while (re-search-forward "^\\(---\\|\\+\+\\+\\) " end t)
-    (setq beg (point))
-    (skip-chars-forward "^/")
-    (forward-char 1)
-    (delete-region beg (point))))
+(defun patcher-generic-diff-cleaner (diff-header &optional beg end)
+  "Patcher default post-processor for diffs.
 
-(defun patcher-hg-diff-convert (&optional beg end)
-  "Patcher post-processor for Mercurial diffs.
-This function removes the Mercurial repository-specific path in front of
-filenames to turn the output into a standard diff output.
-This function is meant to be used as part of the :after-diff-hook
-project option."
-  (goto-char (or beg (point-min)))
-  (while (re-search-forward "^\\(---\\|\\+\+\\+\\) " end t)
-    (setq beg (point))
-    (skip-chars-forward "^/")
-    (forward-char 1)
-    (delete-region beg (point))))
+This function cleans up RCS-specific diff output (as parsed by the
+:diff-header project option) to make it look like a standard one."
+  (unless beg (setq beg (point-min)))
+  (unless end (setq end (point-max)))
+  (let ((regexp         (nth 0 diff-header))
+	(old-file-match (nth 1 diff-header))
+	(new-file-match (nth 2 diff-header)))
+    (while (re-search-forward regexp end t)
+      (replace-match
+       (concat "--- \\" (number-to-string old-file-match) "\n"
+	       "+++ \\" (number-to-string new-file-match))))))
+
+(defun patcher-git-intent-to-add (file)
+  "Signal our intention to add FILE to the Git index (add -N)."
+  (with-temp-buffer
+    (patcher-call-process (concat "git add -N -- " file))))
+
+(defun patcher-git-add ()
+  "Add the current buffer's file to the Git index."
+  (let ((file (patcher-file-relative-name (buffer-file-name))))
+    (with-temp-buffer
+      (patcher-call-process (concat "git add -- " file)))))
 
 (defun patcher-run-after-diff-hook (buffer &optional beg end)
   ;; If any, call the after-diff hooks on BUFFER (auxiliary or mail
@@ -2031,8 +2208,7 @@ project option."
 	    (mapcar (lambda (func)
 		      (goto-char (point-min))
 		      (funcall func beg end))
-		    after-diff-hook)))))
-    ))
+		    after-diff-hook)))))))
 
 (defun patcher-diff-all ()
   ;; Create a global diff with both ChangeLogs and given files, insert it in
@@ -2054,8 +2230,7 @@ project option."
       (patcher-error "\
 Error during diff.  Please fix the problem and type \
 \\[patcher-generate-diff] to try again."))
-    (patcher-insert-diff buffer)
-    ))
+    (patcher-insert-diff buffer)))
 
 (defun patcher-insert-change-logs-verbatim ()
   ;; Insert ChangeLog contents verbatim in the current Patcher mail buffer,
@@ -2080,8 +2255,7 @@ Error during diff.  Please fix the problem and type \
 	      `(start-open t patcher-change-log
 			   ,(buffer-file-name change-log)))))
 	(set-extent-properties (make-extent patcher-change-logs-marker (point))
-	  '(start-open t patcher-change-logs t))))
-    ))
+	  '(start-open t patcher-change-logs t))))))
 
 (defun patcher-insert-change-logs-diff-prologue (command)
   ;; Insert a ChangeLog diff prologue at point in current Patcher mail buffer.
@@ -2091,8 +2265,7 @@ Error during diff.  Please fix the problem and type \
       (let ((name (patcher-project-name patcher-project))
 	    (change-log-files (patcher-files-string patcher-change-logs))
 	    (change-log-diff (patcher-command patcher-project command)))
-	(funcall function 'change-logs))
-      )))
+	(funcall function 'change-logs)))))
 
 (defun patcher-diff-change-logs (command)
   ;; Create a diff with only ChangeLogs, insert it in the current Patcher mail
@@ -2120,8 +2293,7 @@ Error during diff.  Please fix the problem and type \
       (let ((font-lock-always-fontify-immediately t))
 	(insert (buffer-substring nil nil buffer)))
       (set-extent-properties (make-extent patcher-change-logs-marker (point))
-	'(start-open t patcher-change-logs t)))
-    ))
+	'(start-open t patcher-change-logs t)))))
 
 (defun patcher-pack-change-logs ()
   ;; Pack ChangeLog diffs to the change-logs marker in the current Patcher
@@ -2139,22 +2311,25 @@ Error during diff.  Please fix the problem and type \
 	  (set-extent-properties (make-extent beg (point))
 	    `(start-open t patcher-change-log ,change-log))))
       (set-extent-properties (make-extent patcher-change-logs-marker (point))
-	`(start-open t patcher-change-logs t)))
-    ))
+	`(start-open t patcher-change-logs t)))))
 
 (defun patcher-extent-error (extent)
   ;; Look for an error in EXTENT.
   ;; Update the 'patcher-error property as needed.
   ;; Return 0 if status is unchanged, 1 if an error appeared, -1 if an error
   ;; was fixed.
-  (let* ((old-error (if (extent-property extent 'patcher-error) 1 0))
-	 (new-error (if (save-excursion
-			  (goto-char (extent-start-position extent))
-			  (re-search-forward
-			   (patcher-project-option patcher-project
-			     :failed-command-regexp)
-			   (extent-end-position extent) t))
-			1 0))
+  (let* ((failed-command-regexp
+	  (patcher-project-option patcher-project :failed-command-regexp))
+	 (old-error (if (extent-property extent 'patcher-error) 1 0))
+	 ;; #### FIXME: what about the exit status ??
+	 (new-error (if (and failed-command-regexp
+			     (save-excursion
+			       (goto-char (extent-start-position extent))
+			       (re-search-forward failed-command-regexp
+						  (extent-end-position extent)
+						  t)))
+			1
+		      0))
 	 (error (- new-error old-error)))
     (cond ((eq error 1)
 	   (set-extent-property extent 'patcher-error t))
@@ -2196,8 +2371,7 @@ Error during diff.  Please fix the problem and type \
 				'patcher-error errors)
 	   (patcher-error "\
 Problems during diff.  \
-Please type \\[patcher-insert-change-logs] to try again."))
-      )))
+Please type \\[patcher-insert-change-logs] to try again.")))))
 
 (defun patcher-insert-diff-prologue (command)
   ;; Insert a prologue at the top of the diff in the current Patcher mail
@@ -2221,14 +2395,13 @@ Please type \\[patcher-insert-change-logs] to try again."))
 	(save-excursion
 	  (goto-char patcher-diff-marker)
 	  (funcall function (if (symbolp command) command 'mixed)))
-	(set-extent-property extent 'start-open t)
-	))
-    ))
+	(set-extent-property extent 'start-open t)))))
 
 (defun patcher-diff-base (buffer)
-  ;; Create the initial diff and deduce the ChangeLog files (these files can't
-  ;; be deduced from the variable `patcher-sources', even when set, because it
-  ;; might contain directory specifications).  No return value.
+  ;; Create the initial diff and deduce some information about the patch. Note
+  ;; that if we do ChangeLogs, these files can't be deduced from the variable
+  ;; `patcher-sources', even when set, because it might contain directory
+  ;; specifications, so we need to deduce them from the diff output.
   (patcher-with-progression "Diff'ing the project"
     (patcher-call-process
      (patcher-command patcher-project patcher-diff-command patcher-sources)
@@ -2242,15 +2415,21 @@ Please fix the problem and type \\[patcher-generate-diff] to try again."))
   (unless (patcher-sources buffer)
     (patcher-error "Your source files do not differ from the archive."))
   (when (patcher-project-option patcher-project :change-logs-updating)
-    (setq patcher-change-logs nil)
-    (patcher-map-source-extents buffer
-      (let* ((file (extent-property extent 'patcher-source))
-	     (change-log (with-temp-buffer
-			   (cd (file-name-directory file))
-			   (find-change-log))))
-	(unless (assoc change-log patcher-change-logs)
-	  (push (cons change-log (not (get-file-buffer change-log)))
-		patcher-change-logs))))))
+    (let ((notice-change-log-hook
+	   (patcher-project-option patcher-project :notice-change-log-hook)))
+      (setq patcher-change-logs nil)
+      (patcher-map-source-extents buffer
+	(let* ((file (extent-property extent 'patcher-source))
+	       (change-log (with-temp-buffer
+			     (cd (file-name-directory file))
+			     (find-change-log))))
+	  (unless (assoc change-log patcher-change-logs)
+	    (push (cons change-log (not (get-file-buffer change-log)))
+		  patcher-change-logs)
+	    (patcher-with-progression "Running the notice-change-log hooks"
+	      (run-hook-with-args
+	       'notice-change-log-hook
+	       (patcher-file-relative-name change-log)))))))))
 
 (defun patcher-change-logs-diff-error ()
   (patcher-error "\
@@ -2343,8 +2522,7 @@ To commit your changes, type \\[patcher-commit-change].")
 Please type \\[patcher-insert-change-logs] to %s the ChangeLogs"
 					   (if (eq appearance 'verbatim)
 					       "insert"
-					     "diff")))
-			)))
+					     "diff"))))))
 		   ((eq appearance 'patch)
 		    (let ((generate-change-logs t))
 		      (when regenerate
@@ -2371,29 +2549,24 @@ Regenerate ChangeLog skeletons ? ")))
 			    (patcher-generate-change-logs nil nil buffer)
 			    (patcher-message "\
 Please annotate the ChangeLog skeletons, \
-and type \\[patcher-insert-change-logs] to create the whole diff.")
-			    )
+and type \\[patcher-insert-change-logs] to create the whole diff."))
 			;; not generate-change-logs
 			;; ChangeLogs are supposed to be written, so
 			;; everything goes as if we were in a 'manual case:
 			(let ((command (patcher-project-option patcher-project
-					 :change-logs-diff-command)))
+					 :change-logs-diff-command t)))
 			  (cond ((eq command 'diff)
 				 (patcher-diff-all)
-				 (patcher-insert-diff-prologue 'mixed)
-				 )
+				 (patcher-insert-diff-prologue 'mixed))
 				((stringp command)
 				 (patcher-diff-all)
 				 (patcher-convert-change-log-diffs command)
-				 (patcher-insert-diff-prologue command)
-				 )
+				 (patcher-insert-diff-prologue command))
 				(t
 				 (patcher-error "\
-invalid `change-logs-diff-command' option: %s" command))
-				))
+invalid `change-logs-diff-command' option: %s" command))))
 			(patcher-message "\
-To commit your changes, type \\[patcher-commit-change].")
-			)))
+To commit your changes, type \\[patcher-commit-change]."))))
 		   ((not appearance)
 		    (let ((generate-change-logs t))
 		      (when regenerate
@@ -2423,20 +2596,17 @@ Regenerate ChangeLog skeletons ? ")))
 							   (patcher-extent
 							    'patcher-diff)))
 			    (message "\
-Please don't forget to annotate the ChangeLog skeletons.")
-			    )
+Please don't forget to annotate the ChangeLog skeletons."))
 			;; not generate-change-logs
 			(patcher-diff-base buffer)
 			(patcher-remove-change-logs buffer)
 			(patcher-insert-diff buffer)
 			(patcher-insert-diff-prologue 'sources)
 			(patcher-message "\
-To commit your changes, type \\[patcher-commit-change].")
-			)))
+To commit your changes, type \\[patcher-commit-change]."))))
 		   (t
 		    (patcher-error "\
-invalid `change-logs-appearance' option: %s" appearance)))
-	     )
+invalid `change-logs-appearance' option: %s" appearance))))
 	    ((eq updating 'manual)
 	     ;; In the "manual" case, ChangeLogs are supposed to be already
 	     ;; written, so their insertion does not have to be postponed.  If
@@ -2461,7 +2631,7 @@ Please update them before running Patcher."))
 		    (or regenerate (patcher-insert-change-logs-verbatim)))
 		   ((eq appearance 'packed)
 		    (let ((command (patcher-project-option patcher-project
-				     :change-logs-diff-command)))
+				     :change-logs-diff-command t)))
 		      (cond ((eq command 'diff)
 			     ;; We use the same diff command:
 			     (if (not patcher-sources)
@@ -2481,8 +2651,7 @@ Please update them before running Patcher."))
 			       (patcher-insert-diff-prologue 'sources)
 			       (or regenerate
 				   (patcher-diff-change-logs
-				    patcher-diff-command)))
-			     )
+				    patcher-diff-command))))
 			    ((stringp command)
 			     ;; The diff command is different.  We have to
 			     ;; (re)diff them anyway.
@@ -2490,15 +2659,13 @@ Please update them before running Patcher."))
 			     (patcher-insert-diff buffer)
 			     (patcher-insert-diff-prologue 'sources)
 			     (or regenerate
-				 (patcher-diff-change-logs command))
-			     )
+				 (patcher-diff-change-logs command)))
 			    (t
 			     (patcher-error "\
-invalid `change-logs-diff-command' option: %s" command))
-			    )))
+invalid `change-logs-diff-command' option: %s" command)))))
 		   ((eq appearance 'patch)
 		    (let ((command (patcher-project-option patcher-project
-				     :change-logs-diff-command)))
+				     :change-logs-diff-command t)))
 		      (cond ((eq command 'diff)
 			     (if patcher-sources
 				 ;; Some ChangeLog entries might not be
@@ -2510,9 +2677,7 @@ invalid `change-logs-diff-command' option: %s" command))
 			       ;; Otherwise, the ChangeLog entries are in the
 			       ;; diff.
 			       (patcher-insert-diff buffer)
-			       (patcher-insert-diff-prologue 'mixed)
-			       )
-			     )
+			       (patcher-insert-diff-prologue 'mixed)))
 			    ((stringp command)
 			     (if (not patcher-sources)
 				 (progn
@@ -2525,14 +2690,10 @@ invalid `change-logs-diff-command' option: %s" command))
 			       ;; proper command.
 			       (patcher-diff-all)
 			       (patcher-insert-diff-prologue command)
-			       (patcher-convert-change-log-diffs command)
-			       )
-			     )
+			       (patcher-convert-change-log-diffs command)))
 			    (t
 			     (patcher-error "\
-invalid `change-logs-diff-command' option: %s" command)
-			     ))
-		      ))
+invalid `change-logs-diff-command' option: %s" command)))))
 		   ((not appearance)
 		    (patcher-remove-change-logs buffer)
 		    (patcher-insert-diff buffer)
@@ -2545,9 +2706,7 @@ invalid `change-logs-appearance' option: %s"
 To commit your changes, type \\[patcher-commit-change]."))
 	    (t
 	     (patcher-error "invalid `change-logs-updating' option: %s"
-			    updating))
-	    ))
-    ))
+			    updating))))))
 
 
 ;; Patcher minor-mode ========================================================
@@ -2561,8 +2720,7 @@ To commit your changes, type \\[patcher-commit-change]."))
 	(appearance
 	 (or (patcher-project-option patcher-project :change-logs-appearance)
 	     (patcher-error
-	      "ChangeLogs are not supposed to appear in the message.")))
-	)
+	      "ChangeLogs are not supposed to appear in the message."))))
     (cond ((or (eq updating 'automatic)
 	       (eq updating 'manual))
 	   (cond ((eq appearance 'verbatim)
@@ -2573,8 +2731,7 @@ To commit your changes, type \\[patcher-commit-change]."))
 ChangeLog entries already inserted.  Replace ? "))))
 		    (when do-it
 		      (patcher-delete-extent-and-region extent)
-		      (patcher-insert-change-logs-verbatim)))
-		  )
+		      (patcher-insert-change-logs-verbatim))))
 		 ((eq appearance 'packed)
 		  (or (patcher-extent 'patcher-diff)
 		      (patcher-error "Please generate the diff first."))
@@ -2584,20 +2741,15 @@ ChangeLog entries already inserted.  Replace ? "))))
 		    (when do-it
 		      (patcher-delete-extent-and-region extent)
 		      (let ((command (patcher-project-option patcher-project
-				       :change-logs-diff-command)))
+				       :change-logs-diff-command t)))
 			(cond ((eq command 'diff)
 			       ;; We use the same diff command:
-			       (patcher-diff-change-logs patcher-diff-command)
-			       )
+			       (patcher-diff-change-logs patcher-diff-command))
 			      ((stringp command)
-			       (patcher-diff-change-logs command)
-			       )
+			       (patcher-diff-change-logs command))
 			      (t
 			       (patcher-error "\
-invalid `change-logs-diff-command' option: %s" command))
-			      ))
-		      ))
-		  )
+invalid `change-logs-diff-command' option: %s" command)))))))
 		 ((eq appearance 'patch)
 		  (when (or (not (patcher-change-logs))
 			    (y-or-n-p "\
@@ -2605,31 +2757,23 @@ ChangeLog entries already inserted.  Replace ? "))
 		    (patcher-delete-extent-and-region
 		     (patcher-extent 'patcher-diff))
 		    (let ((command (patcher-project-option patcher-project
-				     :change-logs-diff-command)))
+				     :change-logs-diff-command t)))
 		      (cond ((eq command 'diff)
 			     (patcher-diff-all)
-			     (patcher-insert-diff-prologue 'mixed)
-			     )
+			     (patcher-insert-diff-prologue 'mixed))
 			    ((stringp command)
 			     (patcher-diff-all)
 			     (patcher-convert-change-log-diffs command)
-			     (patcher-insert-diff-prologue command)
-			     )
+			     (patcher-insert-diff-prologue command))
 			    (t
 			     (patcher-error "\
-invalid `change-logs-diff-command' option: %s" command))
-			    ))
-		    )
-		  )
+invalid `change-logs-diff-command' option: %s" command))))))
 		 (t
 		  (patcher-error "invalid `change-logs-appearance' option: %s"
-				 appearance))
-		 )
-	   )
+				 appearance))))
 	  (t
 	   (patcher-error "invalid `change-logs-updating' option: %s"
-			  updating)))
-    ))
+			  updating)))))
 
 (defun patcher-commit-change (&optional arg)
   "Prepare to, and possibly commit a change to a project's repository.
@@ -2655,7 +2799,7 @@ ChangeLog files affected by the commit: they are computed automatically."
 				(expand-file-name "patch" (temp-directory)))
 			       "\\\\" "/"))
       (setq patcher-logmsg-commit-command
-	    (patcher-project-option patcher-project :commit-command))
+	    (patcher-project-option patcher-project :commit-command t))
       (and arg
 	   (setq patcher-logmsg-commit-command
 		 (read-shell-command "Commit command: "
@@ -2663,8 +2807,7 @@ ChangeLog files affected by the commit: they are computed automatically."
     (setq patcher-logmsg-buffer buffer)
     (setq patcher-pre-commit-window-config (current-window-configuration))
     (pop-to-buffer buffer)
-    (patcher-logmsg-init-message)
-    ))
+    (patcher-logmsg-init-message)))
 
 (defun patcher-generate-diff (&optional arg)
   "(Re)generate the diff in the current Patcher mail buffer.
@@ -2691,8 +2834,7 @@ See the variable `patcher-subprojects' or the function
       (when (re-search-forward
 	     (concat "^" (regexp-quote mail-header-separator)) nil t)
 	(goto-char (point-at-bol))
-	(insert "X-Generated-By: " (patcher-version) "\n")))
-    ))
+	(insert "X-Generated-By: " (patcher-version) "\n")))))
 
 
 (defcustom patcher-minor-mode-string " Patch"
@@ -2814,8 +2956,7 @@ This option affects the behavior of Patcher when you have set the
 			       (y-or-n-p "\
 You did not insert the ChangeLog entries.  Proceed with sending anyway ? ")))))
 		 (unless proceed (patcher-error "\
-Sending aborted.  Please insert the ChangeLogs first."))))
-	     )
+Sending aborted.  Please insert the ChangeLogs first.")))))
 	    ((eq appearance 'patch)
 	     (unless (patcher-change-logs)
 	       (let ((proceed
@@ -2825,12 +2966,10 @@ Sending aborted.  Please insert the ChangeLogs first."))))
 			       (y-or-n-p "\
 You did not insert the ChangeLog entries.  Proceed with sending anyway ? ")))))
 		 (unless proceed(patcher-error "\
-Sending aborted.  Please insert the ChangeLogs first."))))
-	     )
+Sending aborted.  Please insert the ChangeLogs first.")))))
 	    (t
 	     (patcher-error "invalid `change-logs-appearance' option: %s"
-			    appearance))
-	    )))
+			    appearance)))))
   ;; Check commit operation:
   (when (and (patcher-project-option patcher-project :commit-privilege)
 	     (not patcher-change-committed))
@@ -2839,22 +2978,29 @@ Sending aborted.  Please insert the ChangeLogs first."))))
 			    (y-or-n-p "\
 You did not commit your changes.  Proceed with sending anyway ? ")))))
       (unless proceed (patcher-error "\
-Sending aborted.  Please commit your changes first.")))
-    ))
+Sending aborted.  Please commit your changes first.")))))
 
 (defun patcher-after-send (&optional unused)
   ;; Function hooked in the different mailing methods to clean up the place
   ;; when a Patcher mail is sent.
   (setq patcher-instances (remassoc (buffer-name) patcher-instances))
-  (when (patcher-project-option patcher-project
-	  :kill-change-logs-after-sending)
-    (let ((buffers (patcher-files-buffers patcher-change-logs)))
-      (patcher-save-buffers buffers)
-      (dolist (b buffers)
-	(let ((ac (assoc (buffer-file-name b) patcher-change-logs)))
-	  (when (or (not ac) ;; #### ??????
-		    (cdr ac))
-	    (kill-buffer b))))))
+  (let ((buffers (patcher-files-buffers patcher-change-logs)))
+    (cond ((patcher-project-option patcher-project
+	     :kill-change-logs-after-sending)
+	   (patcher-save-buffers buffers)
+	   (dolist (b buffers)
+	     (let ((ac (assoc (buffer-file-name b) patcher-change-logs)))
+	       (when (or (not ac) ;; #### ??????
+			 (cdr ac))
+		 (kill-buffer b)))))
+	  (t
+	   (let ((after-save-change-log-hook
+		  (patcher-project-option patcher-project
+		    :after-save-change-log-hook)))
+	     (dolist (buffer buffers)
+	       (with-current-buffer buffer
+		 (dolist (hook after-save-change-log-hook)
+		   (remove-hook 'after-save-hook hook t))))))))
   (when patcher-logmsg-buffer
     (kill-buffer patcher-logmsg-buffer))
   ;; #### Implement kill-source-files-after-sending here.
@@ -3005,8 +3151,8 @@ variable `patcher-mail-run-gnus').  Possible values are:
   :group 'patcher-mail
   :type '(radio (const :tag "Use current frame" nil)
 		(const :tag "Create new frame" t)
-		(const :tag "Create new frame, and use it for patcher" follow)
-		))
+		(const :tag "Create new frame, and use it for patcher"
+		       follow)))
 
 (defun patcher-mail-run-gnus ()
   ;; Start a gnus session.
@@ -3021,8 +3167,7 @@ variable `patcher-mail-run-gnus').  Possible values are:
 	  (t
 	   (patcher-error "\
 Invalid value for `patcher-mail-run-gnus-other-frame': "
-			  patcher-mail-run-gnus-other-frame)))
-    ))
+			  patcher-mail-run-gnus-other-frame)))))
 
 (defun patcher-mail-gnus (project subject)
   "Prepare a patch-related mail with the `gnus-post-news' function.
@@ -3047,11 +3192,11 @@ buffer).  Otherwise, the group is prompted for."
 	      "The 'gnus mailing method requires a running Gnus session")))
 	  (t
 	   (patcher-error "Invalid value for `patcher-mail-run-gnus': "
-			  patcher-mail-run-gnus))
-	  ))
+			  patcher-mail-run-gnus))))
   ;; This binding is necessary to let message-mode hooks perform correctly.
   (let ((gnus-newsgroup-name (or (patcher-project-option project :gnus-group)
-				 (read-string "Gnus group name: "))))
+				 (read-string "Gnus group name: ")))
+	gnus-article-copy)
     (patcher-with-mail-parameters project
       (gnus-post-news 'post gnus-newsgroup-name)))
   (when (patcher-goto-subject)
@@ -3076,8 +3221,7 @@ really send a mail, but just clean things up."
     ;; #### require log message initialization from a fake subject.  We could
     ;; #### do something more clever here.
     (insert "Subject: " subject "\n")
-    (patcher-fakemail-mode)
-    ))
+    (patcher-fakemail-mode)))
 
 (defun patcher-mail-setup (project files)
   ;; Setup patcher-minor-mode and initialize Patcher local variables in mails
@@ -3102,13 +3246,11 @@ really send a mail, but just clean things up."
 		     (patcher-file-relative-name
 		      (expand-file-name file project-directory)
 		      command-directory 'raw))
-		   files)))
-	  )
+		   files))))
       ;; else: (null command-directory)
       (cd (patcher-project-directory project))
-      (setq patcher-sources files)
-      ))
-  (setq patcher-diff-command (patcher-project-option project :diff-command)))
+      (setq patcher-sources files)))
+  (setq patcher-diff-command (patcher-project-option project :diff-command t)))
 
 
 ;; Mail generation entry points =============================================
@@ -3124,14 +3266,14 @@ really send a mail, but just clean things up."
       (set-extent-properties extent
 	'(duplicable t patcher-subject-prefix t)))
     (setq subject (concat subject-prefix
-			  (and subject-prefix (> (length subject-prefix) 0)
-			       subject (> (length subject) 0)
+			  (and (> (length subject-prefix) 0)
+			       (> (length subject) 0)
 			       " ")
 			  subject))
     (funcall
      (intern (concat "patcher-mail-"
 		     (symbol-name
-		      (patcher-project-option project :mail-method))))
+		      (patcher-project-option project :mail-method t))))
      project subject))
   (patcher-mail-setup project files)
   (let ((mail-prologue (patcher-project-option project :mail-prologue)))
@@ -3247,8 +3389,7 @@ overlap."
 		patcher-subjects-history)))
      (list prj sbj current-prefix-arg)))
   (patcher-mail-1 project subject (patcher-project-option project :files)
-		  (and (interactive-p) arg))
-  )
+		  (and (interactive-p) arg)))
 
 
 ;; Mail adaptation entry points =============================================

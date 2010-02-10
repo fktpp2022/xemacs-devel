@@ -2,12 +2,12 @@
 
 @c patcher.texi --- Patcher documentation
 
-@c Copyright (C) 2002, 2003, 2004, 2007, 2008 Didier Verna.
+@c Copyright (C) 2002, 2003, 2004, 2007, 2008, 2009, 2010 Didier Verna.
 
 @c Author:        Didier Verna <didier@xemacs.org>
 @c Maintainer:    Didier Verna <didier@xemacs.org>
 @c Created:       Sun Apr 21 21:34:06 2002
-@c Last Revision: Wed Feb 27 18:21:58 2008
+@c Last Revision: Wed Feb 10 18:00:51 2010
 
 @c This file is part of Patcher.
 
@@ -45,8 +45,8 @@
 @c ====================================================================
 @c Definitions
 @c ====================================================================
-@set VERSION 3.10
-@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2007, 2008
+@set VERSION 3.11
+@set COPYRIGHT_DATE 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2007, 2008, 2009, 2010
 
 
 @c ====================================================================
@@ -182,11 +182,12 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 When a project becomes important in size, or when the development is
 performed cooperatively by several people across the Internet, it is a
 common practice to help maintaining it by using a development control
-system. Such tools (CVS, SVN, PRCS, Darcs to name a few) usually work
-by maintaining a centralized project archive (also called a
-repository) that keeps track of the history of the changes, lets you
-develop different ``branches'' at the same time and perform operations
-like merges between these different project branches.
+system. Such tools (Git, Mercurial, Subversion, Darcs, CVS, PRCS to name
+a few) usually work by maintaining a centralized or distributed project
+archive (also called a repository) that keeps track of the history of
+the changes, lets you develop different ``branches'' at the same time
+and perform operations like merges between these different project
+branches.
 
 In such ``archive-based'' maintenance models, making the project evolve
 usually involves repeatedly the same few steps, some of which can be
@@ -288,7 +289,7 @@ it:
 @item
 If you let Patcher create ChangeLogs for you (@pxref{ChangeLogs
 Handling}), you will need the @file{add-log} library from the
-@file{xemacs-base} package, version 1.48 or later, installed on your
+@file{xemacs-base} package, version 2.21 or later, installed on your
 system. That's actually the may reason for Patcher not being able to run
 in GNU Emacs, though I have not tried to port it yet.
 
@@ -638,14 +639,14 @@ infinite loop (a cycle in a theme graph). To prevent this, the
 the expected maximum theme nesting level, and defaults to 8.
 
 @vindex patcher-built-in-themes
-As of version 3.10, Patcher comes with a set of built-in themes for
-several revision control systems. These are PRCS, CVS, Subversion,
-Darcs and Mercurial. Look at the value of
-@code{patcher-built-in-themes} to see what's in them. Each of these
-themes have a @code{-ws} counterpart which eliminates white-space
-differences in diff outputs. This comes in handy if you perform some
-kind of automatic white-space cleanup in the files you edit, especially
-when you let Patcher generate the ChangeLog entries.
+Patcher comes with a set of built-in themes for several revision control
+systems. These are Git, Mercurial (Hg), Darcs, Subversion (Svn) and CVS
+and PRCS. Look at the value of @code{patcher-built-in-themes} to see
+what's in them. Each of these themes have a @code{-ws} counterpart which
+eliminates white-space differences in diff outputs. This comes in handy
+if you perform some kind of automatic white-space cleanup in the files
+you edit, especially when you let Patcher generate the ChangeLog
+entries.
 
 While you can't modify the value of @code{patcher-built-in-themes},
 you're free to do whatever you want in @code{patcher-themes},
@@ -1064,7 +1065,7 @@ up-to-date with respect to the archive, and will inform you otherwise.
 
 @menu
 * Diff Command::        Specifying the command to generate the patch
-* After Diff Hook::     Tweaking the diff output
+* Diff Headers::        Associating hunks with files
 * Diff Line Filter::    Omitting lines from the diff output
 * Patch Restriction::   Specifying the files affected by the patch
 * Patcher Instances::   You can have several instances of Patcher
@@ -1075,7 +1076,7 @@ By the way, (re)generating the patch does not necessarily mean that it
 is directly inserted into the mail buffer. This also depends on the
 ChangeLogs behavior (@pxref{ChangeLogs Handling}).
 
-@node Diff Command, After Diff Hook, Patch Generation, Patch Generation
+@node Diff Command, Diff Headers, Patch Generation, Patch Generation
 @comment  node-name,  next,  previous,  up
 @subsection Diff Command
 
@@ -1083,45 +1084,51 @@ ChangeLogs behavior (@pxref{ChangeLogs Handling}).
 @vindex :diff-command
 @findex patcher-mail
 The diff command used to generate the patch is specified by the
-@code{:diff-command} project option. By default, the command used is
-@samp{cvs -q diff -u}. You can also punctually change this command by
-calling @code{patcher-mail} or @code{patcher-generate-diff} with a
-prefix argument. Patcher will then prompt you for a new command and use
-it exclusively for this particular patch.
+@code{:diff-command} project option. You can also punctually change this
+command by calling @code{patcher-mail} or @code{patcher-generate-diff}
+with a prefix argument. Patcher will then prompt you for a new command
+and use it exclusively for this particular patch.
 
 For detail about the format of this option, see @ref{Patch Restriction}.
 See also @ref{More On Commands}.
 
-
-@node After Diff Hook, Diff Line Filter, Diff Command, Patch Generation
+@node Diff Headers, Diff Line Filter, Diff Command, Patch Generation
 @comment  node-name,  next,  previous,  up
-@subsection After Diff Hook
+@subsection Diff Headers
 
-Sometimes, you might want to tweak a little the diff output before doing
-anything with it, for instance, before generating ChangeLog skeletons
-(@pxref{ChangeLogs Handling}), or simply inserting it into the mail
-buffer.
+When Patcher generates a diff, it needs to associate every hunk with the
+corresponding source file (and possibly with the corresponding ChangeLog
+file as well). Unfortunately, different revision control systems might
+generate different diff outputs, making this association difficult to
+establish.
 
-@vindex patcher-default-after-diff-hook
-@vindex :after-diff-hook
-In order to do that, you might want to use the @code{:after-diff-hook}
-project option. It should be a list of function names (symbols) that
-will be called after each diff output. Each function should take two
-optional arguments delimiting a region to process (no arguments means
-process the whole buffer) and work in the current buffer. The point is
-originally placed at the beginning of the region, and the buffer
-excursion is saved for you.
+@vindex patcher-default-diff-header
+@vindex :diff-header
+Patcher provides a @code{:diff-header} project option to help. Its value
+is of the form @code{(REGEXP NUMBER1 NUMBER2)}. @code{REGEXP} is used to
+match the beginning of a diff output while NUMBER1 and NUMBER2 are the
+parenthesized levels in which to find the corresponding old and new file
+names.
 
-@findex patcher-prcs-diff-convert
-@findex patcher-darcs-diff-convert
-@findex patcher-hg-diff-convert
-Note: Patcher currently provides 3 special functions named
-@code{patcher-prcs-diff-convert}, @code{patcher-darcs-diff-convert}
-and @code{patcher-hg-diff-convert} that can be used in this hook in
-order to convert PRCS, Darcs and Mercurial diff output to a
-traditional one.
+When the change involves modifying a file's contents, the old and new
+file names will be the same. However, they can be different in several
+situations, like when a file is renamed, created or deleted. In case of
+creation or deletion, some revision control systems use
+``@code{/dev/null}'' to denote a virtual old or new file.
 
-@node Diff Line Filter, Patch Restriction, After Diff Hook, Patch Generation
+@vindex patcher-built-in-themes
+If you want to see some examples, have a look at the built-in themes in
+@code{patcher-built-in-themes} (@pxref{Themes}). They contain presets
+for different revision control systems, along with suitable
+@code{:diff-header} options.
+
+Also, you should pay attention to the fact that the values of the
+@code{:diff-header} and @code{:diff-command} options may depend on one
+another to work properly. For instance, the diff output of Mercurial
+looks different when you use the @code{--git} option.
+
+
+@node Diff Line Filter, Patch Restriction, Diff Headers, Patch Generation
 @comment  node-name,  next,  previous,  up
 @subsection Diff Line Filter
 When generating a global diff, that is, without specifying the files
@@ -1204,14 +1211,12 @@ replaced with the specified files (and the computed ChangeLog files) for
 a subproject, and will simply be removed when working on the whole
 project.
 
-As an example, given that the default diff command used by Patcher is
-@code{cvs -q diff -u}, you should know understand that the default value
-for @code{patcher-default-diff-command} is @samp{cvs -q diff -u %f}. Do
-you ?
+For example, the built-in CVS theme (@pxref{Themes}) has the
+@code{:diff-command} option set to @samp{cvs -q diff -u %f}.
 
 There is another special construct available in this command: a
 @samp{%n} will be replaced with the project's name (@pxref{Subproject
-Naming}). This is useful in commands with weird options syntax, like
+Naming}). This may be useful in commands with weird options syntax, like
 PRCS.
 
 For a more advanced way of handling subprojects, see @ref{More On
@@ -1312,37 +1317,69 @@ can be customized beyond your craziest dreams.
 
 @node ChangeLogs Updating, ChangeLogs Appearance, ChangeLogs Handling, ChangeLogs Handling
 @comment  node-name,  next,  previous,  up
-@subsection ChangeLogs Action
+@subsection ChangeLogs Updating
 
 @vindex patcher-default-change-logs-updating
 @vindex :change-logs-updating
 The way Patcher deals with ChangeLogs is controlled via the
-@code{:change-logs-updating} project option. Its value must be a symbol
-from the following:
+@code{:change-logs-updating} project option. Its value (a symbol) must
+be one of @code{automatic} (the default), @code{manual} or @code{none}.
 
-@table @code
-@item automatic
-This is the default. Each time you (re)generate a diff, Patcher
-(re)creates ChangeLog skeletons in the appropriate ChangeLog files, by
-analyzing the generated diff. You then have to fill the entries
-manually.
+@menu
+* Automatic ChangeLogs::        Automatic creation of ChangeLog skeletons
+* Manual ChangeLogs::           When ChangeLog entries already exist
+* No ChangeLogs::               For project that don't use ChangeLog files
+@end menu
+
+@node Automatic ChangeLogs, Manual ChangeLogs, , ChangeLogs Updating
+@comment  node-name,  next,  previous,  up
+@subsubsection Automatic ChangeLogs
+
+Automatic ChangeLogs mode is the default. Each time you (re)generate a
+diff, Patcher (re)creates ChangeLog skeletons in the appropriate
+ChangeLog files, by analyzing the generated diff. You then need to fill
+the entries manually.
+
+@menu
+* Skeleton Generation:: How skeletons are created.
+* Skeleton Parameters:: What the skeletons look like.
+* ChangeLog Files::     Noticing and saving ChangeLogs.
+@end menu
+
+@node Skeleton Generation, Skeleton Parameters, Automatic ChangeLogs, Automatic ChangeLogs
+@comment  node-name,  next,  previous,  up
+
 @findex patch-to-change-log
-@strong{Caution}: the diff analysis is not done by Patcher directly, but
-by the function @code{patch-to-change-log} from the @code{add-log}
-library from the @code{xemacs-base} package. Only standard diff and cvs
-diff output are currently supported, both in unified format only.
+@vindex patcher-default-diff-cleaner
+@findex patcher-generic-diff-cleaner
+@vindex :diff-cleaner
+ChangeLog skeletons are not generated by Patcher directly, but rather by
+the function @code{patch-to-change-log} of the @code{add-log} library
+from the @code{xemacs-base} package. This function supports only
+standard and CVS diff, in unified format. For revision control systems
+that output something different, Patcher provides a @code{:diff-cleaner}
+option. This option names a function that will be used to ``cleanup''
+the diff (so that it looks like a standard one, just before calling
+@code{patch-to-change-log}. Patcher also comes with a generic cleaner
+function named @code{patcher-generic-diff-cleaner} which is used by
+default and works correctly with Git, Mercurial, Darcs and PRCS, as long
+as you use the corresponding built-in themes (@pxref{Themes}), or in
+fact, as long as the corresponding @code{:diff-header} option is correct
+(@pxref{Diff Headers}).
 
-@item manual
-Patcher assumes that you create ChangeLog entries manually, as you write
-code, so it won't create ChangeLogs skeletons. It is important to
-understand that in this situation, ChangeLog entries @strong{must} have
-been written @strong{before} you call Patcher. Patcher won't let you
-write them in the process.
+@vindex patcher-default-kill-source-files-after-diffing
+@vindex :kill-source-files-after-diffing
+In order to build the ChangeLog skeletons, the source files must be
+visited. Patcher has a @code{:kill-source-files-after-diffing} project
+option that lets you decide whether you want to kill the source buffers
+just after diffing or not. The value can be either @code{nil} or
+@code{t}. By default, the behavior is to preserve the source files,
+since you might need them for reference when filling the ChangeLog
+entries. If you don't use automatic ChangeLogs mode, it makes sense to
+set this option to @code{t}.
 
-@item none
-The project doesn't have ChangeLog files. Patcher won't try to create
-ChangeLog entries, and won't expect that you have written some either.
-@end table
+@node Skeleton Parameters, ChangeLog Files, Skeleton Generation, Automatic ChangeLogs
+@comment  node-name,  next,  previous,  up
 
 @vindex patcher-default-change-logs-user-name
 @vindex :change-logs-user-name
@@ -1355,41 +1392,73 @@ ChangeLog entries, and won't expect that you have written some either.
 @findex patch-to-change-log
 @vindex user-full-name
 @vindex user-mail-address
-If you're working in @code{automatic} updating mode, Patcher has two
-other project options that give you some control on the created entries:
-@code{:change-logs-user-name} and @code{:change-logs-user-mail}. As you
-might expect, these are strings defining your name and mail address for
-ChangeLog entries'headers. When @code{nil}, Patcher falls back to
-(respectively) the @code{:user-name} and @code{:user-mail} project
-options. If in turn set to nil, Patcher lets the function
-@code{patch-to-change-log} decide what to use (most probably what the
-user options @code{user-full-name} and @code{user-mail-address} say).
+Patcher has two project options that give you some control on the
+generated ChangeLog skeleton: @code{:change-logs-user-name} and
+@code{:change-logs-user-mail}. As you might expect, these are strings
+defining your name and mail address for ChangeLog entries'headers. When
+@code{nil}, Patcher falls back to (respectively) the @code{:user-name}
+and @code{:user-mail} project options. If in turn set to nil, Patcher
+lets the function @code{patch-to-change-log} decide what to use (most
+probably what the user options @code{user-full-name} and
+@code{user-mail-address} say).
 
-@vindex patcher-default-kill-source-files-after-diffing
-@vindex :kill-source-files-after-diffing
-Here's a last point to mention about the @code{automatic} updating mode.
-In order to build the ChangeLog skeletons, the source files must be
-visited. Patcher has a @code{:kill-source-files-after-diffing} project
-option that lets you decide whether you want to kill the source buffers
-just after diffing or not. The value can be either @code{nil} or
-@code{t}. By default, the behavior is to preserve the source files,
-since you might need them for reference when filling the ChangeLog
-entries.
+@node ChangeLog Files, , Skeleton Parameters, Automatic ChangeLogs
+@comment  node-name,  next,  previous,  up
 
-If you're working in @code{manual} updating mode, Patcher might still
-need to know the affected ChangeLog files (for the commit process) and
-your exact ChangeLog entries in each of these files (for insertion in
-the message). The ChangeLog files are automatically deduced from the
-patch. When that's required, however, you will be presented with each
-ChangeLog file in turn, and invited to precise the number of ChangeLog
-entries concerning this patch. These entries must of course appear at
-the top of the file.
+Normally, you don't modify source files when working with Patcher.
+However, ChangeLog files need update and saving in automatic mode.
+Patcher provides two hooks for plugging in additional processing on
+ChangeLog files.
 
-Finally, note that an updating mode of @code{none} is the only case
-where ChangeLog files are regarded as normal ones if present. As a
-consequence, that is a case where it is not forbidden to list them
-explicitly as part of a subproject (@pxref{Patch Restriction}),
-although I don't see why you would want to do that.
+@itemize @bullet
+@item @code{:notice-change-log-hook}
+@vindex patcher-default-notice-change-log
+@vindex :notice-change-log-hook
+This hook is run every time Patcher ``notices'' a ChangeLog file. 
+Noticing a ChangeLog file in this context means figuring out that it is
+involved in the current patch. Every function in this hook will be given
+the ChangeLog file name (relative to the project's directory) as
+argument.
+@item @code{:after-save-change-log-hook}
+@vindex patcher-default-after-save-change-log-hook
+@vindex :after-save-change-log-hook
+This hook is run every right after you save a ChangeLog file. The
+functions in this hook are executed in the ChangeLog's buffer.
+@end itemize
+
+@node Manual ChangeLogs, No ChangeLogs, Automatic ChangeLogs, ChangeLogs Updating
+@comment  node-name,  next,  previous,  up
+@subsubsection Manual ChangeLogs
+
+In manual mode, Patcher assumes that you create ChangeLog entries
+manually, as you write the code, so it won't create ChangeLog skeletons.
+It is important to understand that in this situation, ChangeLog entries
+@strong{must} have been written @strong{before} you call Patcher.
+Patcher won't let you write them in the process.
+
+Even in @code{manual} mode, Patcher might still need to know the
+affected ChangeLog files (for the commit process) and your exact
+ChangeLog entries in each of these files (for insertion in the message).
+The ChangeLog files are automatically deduced from the patch. When
+that's required, however, you will be presented with each ChangeLog file
+in turn, and invited to precise the number of ChangeLog entries
+concerning this patch. These entries must of course appear at the top of
+the file.
+
+@node No ChangeLogs, , Manual ChangeLogs, ChangeLogs Updating
+@comment  node-name,  next,  previous,  up
+@subsubsection No ChangeLogs
+
+This mode is for projects that don't do ChangeLogs. Patcher won't try to
+create ChangeLog entries, and won't expect that you have written
+ChangeLog entries either.
+
+Note that if you @emph{do} have ChangeLog files in this mode, they will
+be regarded just as normal ones. As a consequence, this is a case where
+it is not forbidden to list them explicitly as part of a subproject
+(@pxref{Patch Restriction}), although I don't see why you would want to
+do that.
+
 
 @node ChangeLogs Appearance,  ChangeLogs Prologue, ChangeLogs Updating, ChangeLogs Handling
 @comment  node-name,  next,  previous,  up
@@ -1537,6 +1606,16 @@ name (@pxref{Subproject Naming}).
 A @code{%f} occurring in the string will be replaced with the files
 affected by the patch (ChangeLogs included, this time), or discarded if
 the patch is global.
+
+@item
+A @code{%?f@{blabla@}} occurring in the string will be replaced with
+``blabla'' if @code{%f} would expand to something, or discarded
+otherwise (this is an ``if @code{%f}'' form).
+
+@item
+A @code{%!f@{blabla@}} occurring in the string will be replaced with
+``blabla'' if @code{%f} would expand to nothing, or discarded otherwise
+(this is an ``if not @code{%f}'' form).
 
 @item
 A @code{%s} occurring in the string will be replaced with the name of
@@ -2012,11 +2091,13 @@ regularly and occasionally merge with the main repository to keep up
 to date. When I'm satisfied with the feature, it's time to integrate
 it, but I don't want to import my whole personal history; so I just
 apply the final diff to my local trunk (which @emph{must} be up to
-date), commit locally with Patcher and then pull it up by hand.
+date), commit locally with Patcher and then push it up by hand.
 
 Under those conditions, the Patcher setup is quite simple:
 
 @itemize @bullet
+@item
+Set the @code{commit-privilege} option to @code{t}.
 @item
 Use the @code{mercurial} or @code{mercurial-ws} built-in theme.
 @item
@@ -2029,7 +2110,7 @@ longer description you want on the lines below it.
 @end itemize
 
 That's it. Patcher generates the ChangeLog entries and performs the
-local commit. I just finish by pulling by hand. Maybe Patcher could
+local commit. I just finish by pushing by hand. Maybe Patcher could
 also do that for me one day...
 
 

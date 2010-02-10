@@ -1,3 +1,55 @@
+2010-02-10  Didier Verna  <didier@xemacs.org>
+
+	Patcher 3.11 is released.
+
+	* patcher.texi (Skeleton Generation): Update for the renaming of
+	:diff-cleanup to :diff-cleaner.
+
+	Reword parts related to the various supported RCS'es.
+	* patcher.texi (Introduction): Do it.
+	* patcher.texi (Themes): Ditto.
+	* patcher.texi (Diff Command): Ditto.
+	* patcher.texi (Patch Restriction): Ditto.
+	* patcher.texi (Skeleton Generation): Ditto.
+
+	* patcher.texi (ChangeLog Files): New node. Document
+	:notice-change-log-hook and :after-save-change-log-hook.
+	* patcher.texi (Automatic ChangeLogs): Add it here.
+	* patcher.texi (Skeleton Generation): Update node links.
+	* patcher.texi (Skeleton Parameters): Ditto.
+
+	* patcher.texi (Automatic ChangeLogs): Split into the nodes below.
+	* patcher.texi (Skeleton Generation): New.
+	* patcher.texi (Skeleton Parameters): New.
+
+	* patcher.texi (Requirements): Set required xemacs-base version to
+	2.21.
+
+	* patcher.texi (Automatic ChangeLogs): Improve documentation of
+	:kill-source-files-after-diffing.
+
+	New command substitutions %?f{} and %!f{}.
+	* patcher.texi (Commit Command): Document them.
+	* patcher.texi (Patch Generation): Remove documentation for
+	:after-diff-hook.
+	* patcher.texi (Diff Headers): Update for new usage.
+	* patcher.texi (ChangeLogs Updating): Split into the 3 menus
+	below.
+	* patcher.texi (Automatic ChangeLogs): New. Document the
+	:diff-cleanup option.
+	* patcher.texi (Manual ChangeLogs): New.
+	* patcher.texi (No ChangeLogs): New.
+
+	* patcher.texi: Bump version number.
+	* patcher.texi (After Diff Hook): Improve documentation.
+	* patcher.texi (Diff Headers): New node.
+
+	* patcher.texi (XEmacs Devel): Mention the commit-privilege
+	option.
+
+	* patcher.texi (XEmacs Devel): Fix some typos.
+
+
 2008-02-27  Didier Verna  <didier@xemacs.org>
 
 	Patcher 3.10 is released.

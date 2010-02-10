@@ -1,3 +1,177 @@
+2010-02-10  Didier Verna  <didier@xemacs.org>
+
+	Patcher 3.11 is released.
+
+	* patcher.el (patcher-default-diff-cleaner): New. Defaults to the
+	function below.
+	* patcher.el (patcher-generic-diff-cleaner): New.
+	* patcher.el (patcher-project-options-custom-type): Update
+	:diff-cleanup to :diff-cleaner.
+	* patcher.el (patcher-built-in-themes): Remove RCS-specific
+	cleanup functions (the ones below).
+	* patcher.el (patcher-prcs-diff-cleanup): Removed.
+	* patcher.el (patcher-darcs-diff-cleanup): Removed.
+	* patcher.el (patcher-hg-diff-cleanup): Removed.
+	* patcher.el (patcher-git-diff-cleanup): Removed.
+	* patcher.el (patcher-generate-change-logs): Use :diff-cleaner
+	instead of :diff-cleanup.
+
+	* patcher.el (patcher-built-in-themes): Update PRCS's :diff-header
+	option.
+
+	* patcher.el (patcher-built-in-themes): Fix some :diff-header
+	regexps.
+
+	* patcher.el (patcher-default-diff-header): Add missing custom type.
+
+	Remove RCS-specific values from patcher-default-* options.
+	* patcher.el (patcher-project-option): Add optional argument to
+	disallow a null option value.
+	* patcher.el (patcher-default-user-name): Do it.
+	* patcher.el (patcher-default-user-mail): Ditto.
+	* patcher.el (patcher-default-to-address): Ditto.
+	* patcher.el (patcher-default-gnus-group): Ditto.
+	* patcher.el (patcher-default-subject-prefix): Ditto.
+	* patcher.el (patcher-default-subject-committed-prefix): Ditto.
+	* patcher.el (patcher-default-subject): Ditto.
+	* patcher.el (patcher-default-mail-prologue): Ditto.
+	* patcher.el (patcher-default-change-logs-updating): Ditto.
+	* patcher.el (patcher-default-change-logs-user-name): Ditto.
+	* patcher.el (patcher-default-change-logs-user-mail): Ditto.
+	* patcher.el (patcher-default-change-logs-appearance): Ditto.
+	* patcher.el (patcher-default-change-logs-prologue): Ditto.
+	* patcher.el (patcher-default-diff-prologue-function): Ditto.
+	* patcher.el (patcher-default-pre-command): Ditto.
+	* patcher.el (patcher-default-diff-command): Ditto.
+	* patcher.el (patcher-default-diff-header): Ditto.
+	* patcher.el (patcher-default-after-diff-hook): Ditto.
+	* patcher.el (patcher-default-notice-change-log-hook): Ditto.
+	* patcher.el (patcher-default-after-save-change-log-hook): Ditto.
+	* patcher.el (patcher-default-diff-line-filter): Ditto.
+	* patcher.el (patcher-default-change-logs-diff-command): Ditto.
+	* patcher.el (patcher-default-commit-privilege): Ditto.
+	* patcher.el (patcher-default-commit-command): Ditto.
+	* patcher.el (patcher-default-confirm-commits): Ditto.
+	* patcher.el (patcher-default-committed-notice): Ditto.
+	* patcher.el (patcher-default-failed-command-regexp): Ditto.
+	* patcher.el (patcher-default-log-message-items): Ditto.
+	* patcher.el (patcher-default-change-logs-separator): Ditto.
+	* patcher.el (patcher-default-edit-log-message): Ditto.
+	* patcher.el (patcher-default-kill-source-files-after-sending): Ditto.
+	* patcher.el (patcher-default-kill-change-logs-after-sending): Ditto.
+	* patcher.el (patcher-project-options-custom-type): Fixes to allow
+	nil as a possible option value.
+	* patcher.el (patcher-command): Handle nil option values.
+	* patcher.el (patcher-logmsg-commit): Ditto.
+	* patcher.el (patcher-parse-region): Ditto.
+	* patcher.el (patcher-generate-change-logs): Ditto.
+	* patcher.el (patcher-extent-error): Ditto.
+	* patcher.el (patcher-generate-diff-1): Ditto.
+	* patcher.el (patcher-insert-change-logs): Ditto.
+	* patcher.el (patcher-generate-diff): Ditto.
+	* patcher.el (patcher-mail-1): Ditto.
+
+	* patcher.el: More TODO entries.
+
+	* patcher.el (patcher-default-notice-change-log-hook): Update
+	docstring.
+	* patcher.el (patcher-default-after-save-change-log-hook): Ditto.
+
+	* patcher.el: More TODO entries.
+
+	* patcher.el (patcher-after-send): Fix call to remove-hook.
+
+	* patcher.el (patcher-after-send): Remove Patcher after-save hooks
+	when the mail is sent.
+
+	* patcher.el (patcher-logmsg-commit): Fix call syntax to
+	patcher-command.
+
+	* patcher.el (patcher-built-in-themes): Fix :diff-header option in
+	the cvs theme.
+
+	The Git built-in themes.
+	* patcher.el (patcher-built-in-themes): Add git, git-ws, git-index
+	and git-index-ws.
+	* patcher.el (patcher-git-diff-cleanup): New.
+	* patcher.el (patcher-git-intent-to-add): New.
+	* patcher.el (patcher-git-add): New.
+
+	* patcher.el (patcher-logmsg-commit): More readable command
+	construction.
+
+	* patcher.el (patcher-parse-region): Fix match-string reference to
+	the wrong regexp search.
+
+	The notice- and after-save- ChangeLog hooks.
+	* patcher.el (patcher-default-notice-change-log-hook): New.
+	* patcher.el (patcher-default-after-save-change-log-hook): New.
+	* patcher.el (patcher-project-options-custom-type): Add them.
+	* patcher.el (patcher-generate-change-logs): Locally add the
+	after-save ChangeLog hooks to 'after-save-hook.
+	* patcher.el (patcher-diff-base): Run the notice ChangeLog hooks.
+
+	New command substitutions %?f{} and %!f{}.
+	* patcher.el (patcher-default-commit-command): Document them.
+	* patcher.el (patcher-command): Implement them.
+
+	Handle file deletion / creation / renaming.
+	* patcher.el (patcher-project-options-custom-type): New option
+	:diff-cleanup.
+	* patcher.el (patcher-built-in-themes): Use it. Remove
+	:after-diff-hook presets. Update usage of the :diff-header option.
+	* patcher.el (patcher-parse-region): Update usage of the
+	:diff-header option.
+	* patcher.el (patcher-generate-change-logs): Cleanup the diff
+	before calling patch-to-change-log.
+	* patcher.el (patcher-prcs-diff-convert): Removed.
+	* patcher.el (patcher-prcs-diff-cleanup): New.
+	* patcher.el (patcher-darcs-diff-convert): Removed.
+	* patcher.el (patcher-darcs-diff-cleanup): New.
+	* patcher.el (patcher-hg-diff-convert): Removed.
+	* patcher.el (patcher-hg-diff-cleanup): New.
+
+	From Ben Wing <ben@xemacs.org>:
+
+	* patcher.el (patcher-message):
+	Save the current buffer around calls to `sit-for', which may
+	change the buffer (e.g. if there is a broken command in
+	`pre-idle-hook'?).
+
+	* patcher.el (patcher-built-in-themes):
+	Use the --git option to diff so that renamed files show up as
+	changes rather than as a deletion to /dev/null and a separate
+	insertion.
+
+	* patcher.el (patcher-prcs-diff-convert):
+	* patcher.el (patcher-darcs-diff-convert):
+	* patcher.el (patcher-hg-diff-convert):
+	Fix erroneous regexp with one backslash before + instead of two.
+
+	* patcher.el (patcher-hg-diff-convert):
+	Don't delete anything if the file is absolute (e.g. /dev/null).
+	Output from hg diff --git doesn't include a time, and
+	patcher-parse-region screws up in such a case, so insert a
+	dummy time.
+
+	From Didier Verna  <didier@xemacs.org>:
+
+	* patcher.el (patcher-version): Bump version number.
+	* patcher.el (patcher-default-diff-header): New.
+	* patcher.el (patcher-project-options-custom-type): Add the
+	:diff-header option.
+	* patcher.el (patcher-built-in-themes): Update for :diff-header
+	option.
+	* patcher.el (patcher-parse-region): Use :diff-header option to
+	associate diff hunks with file names and create file extents.
+	* patcher.el (patcher-prcs-diff-convert): Doc update.
+	* patcher.el (patcher-darcs-diff-convert): Ditto.
+	* patcher.el (patcher-hg-diff-convert): Ditto.
+	* patcher.el (patcher-mail-gnus): Bind `gnus-article-copy' to nil.
+
+	* patcher.el (patcher-built-in-themes): Added a ws theme to tweak
+	the committed notice.
+
 2008-12-27  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.79 released.
