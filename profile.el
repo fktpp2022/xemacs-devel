@@ -262,7 +262,7 @@ GC-Usage/Total  = Lisp allocation this function/this function and descendants
 One tick        = %g ms\n"
 		       (/ default-profiling-interval 1000.0)))
 	(and (boundp 'internal-error-checking)
-	     (delq 'quick-build internal-error-checking)
+	     (remq 'quick-build internal-error-checking)
 	     (princ "
 WARNING: Error checking is turned on in this XEmacs.  This might make
          the measurements very unreliable.\n"))))))
