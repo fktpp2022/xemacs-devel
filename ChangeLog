@@ -1,3 +1,8 @@
+2011-12-22  Vin Shelton  <acs@xemacs.org>
+
+	* bench.el (bench-version): Set $Revision to the most recent CVS
+	revision number.
+
 2011-02-27  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.82 released.
