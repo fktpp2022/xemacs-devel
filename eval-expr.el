@@ -9,7 +9,7 @@
 ;; Keywords: extensions
 ;; Created: 1998-07-30
 
-;; $Id$
+;; $Id: eval-expr.el,v 1.2 1998/08/04 02:43:59 friedman Exp $
 
 ;; This program is free software; you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by

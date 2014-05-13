@@ -2,7 +2,7 @@
 
 ;; Copyright (C) 2002 Steve Youngs
 
-;; RCS: $Id$
+;; RCS: $Id: patch-keywords.el,v 1.4 2003-08-17 09:34:55 adrian Exp $
 ;; Author:        Steve Youngs <youngs@xemacs.org>
 ;; Maintainer:    Steve Youngs <youngs@xemacs.org>
 ;; Created:       2002-01-14

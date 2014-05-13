@@ -7,7 +7,7 @@
 ;; Keywords: extensions
 ;; Created: 1995-10-06
 
-;; $Id$
+;; $Id: eldoc.el,v 1.5 2002/01/10 11:36:26 youngs Exp $
 
 ;; This file is part of GNU Emacs.
 

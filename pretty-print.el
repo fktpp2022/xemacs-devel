@@ -115,7 +115,10 @@
 
 ; Change History
 ; 
-; $Log$
+; $Log: pretty-print.el,v $
+; Revision 1.3  2000-10-06 09:35:05  youngs
+; Martin's Monster Mega typo patch
+;
 ; Revision 1.2  1998/02/10 16:23:33  steveb
 ; pretty-print fixes
 ;

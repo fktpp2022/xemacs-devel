@@ -1,11 +1,11 @@
 ;;; bench.el --- benchmarking utility for emacsen
 
 ;; Copyright (C) 1987,88,89,90,93,94,95,96 Free Software Foundation, Inc.
-;; $Id$	
-;; $Source$
-;; $Revision$
-;; $Author$
-;; $Date$
+;; $Id: bench.el,v 1.4 2001-09-08 11:01:26 adrian Exp $	
+;; $Source: /cvsroot/xemacs/XEmacs/packages/xemacs-packages/xemacs-devel/bench.el,v $
+;; $Revision: 1.4 $
+;; $Author: adrian $
+;; $Date: 2001-09-08 11:01:26 $
 
 ;; Author: Shane Holder <holder@rsn.hp.com>
 ;; Adapted-By: Steve Baur <steve@xemacs.org>

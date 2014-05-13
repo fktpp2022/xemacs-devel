@@ -1,3 +1,10 @@
+2014-05-13  Jerry James  <james@xemacs.org>
+
+	* .cvsignore: Remove.
+	* texi/.cvsignore: Remove.
+	* .hgignore: New file.
+	* *.el: Restore CVS keyword expansions.
+
 2011-12-22  Vin Shelton  <acs@xemacs.org>
 
 	* bench.el (bench-version): Set $Revision to the most recent CVS
