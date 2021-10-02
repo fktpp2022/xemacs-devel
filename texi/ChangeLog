@@ -1,3 +1,10 @@
+2021-10-02  Aidan Kehoe  <kehoea@parhasard.net>
+
+	* patcher.texi:
+	Remove the deprecated @setcontentsaftertitlepage command. Call
+	@contents explicitly after the title page if TeX output is being
+	generated. 
+
 2010-02-10  Didier Verna  <didier@xemacs.org>
 
 	Patcher 3.11 is released.

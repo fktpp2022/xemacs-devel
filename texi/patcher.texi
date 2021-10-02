@@ -34,7 +34,6 @@
 @setfilename patcher.info
 @settitle Patcher
 @setchapternewpage odd
-@setcontentsaftertitlepage
 @dircategory Emacs
 @direntry
 * Patcher: (patcher). Automatic archive-based projects maintenance.
@@ -147,8 +146,9 @@ This info file documents Patcher version @value{VERSION}.
 Patcher is developed by Didier Verna @email{didier@@xemacs.org}.
 
 @end ifnottex
-
-
+@iftex
+@contents
+@end iftex
 
 @c ====================================================================
 @c Copying
