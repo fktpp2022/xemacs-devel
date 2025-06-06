@@ -1,3 +1,8 @@
+2025-06-05  Alan Mackenzie  <acm@muc.de>
+
+	* patcher/Makefile:
+	Remove the redundant empty PACKAGE_SUPPRESS target.
+
 2014-05-15  Norbert Koch  <viteno@xemacs.org>
 
 	* Makefile (VERSION): XEmacs package 1.84 released.
