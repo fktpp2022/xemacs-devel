@@ -65,6 +65,11 @@
 ;;;; Code:
 
 (require 'loadhist)
+(require 'cl)
+
+(eval-when (:compile-toplevel)
+  (when (eq 'list (symbol-function 'values))
+    (define-compiler-macro values (&rest args) `(list ,@args))))
 
 ;;; User variables:
 
@@ -121,10 +126,21 @@ Please send improvements and fixes to the maintainer."
 :group 'find-function
 :version "22.1")
 
+(defcustom find-function-struct-regexp
+    (concat "^\\s-*(\\(defstruct\\)" find-function-space-re
+            "(?%s\\(\\s-\\|$\\|\(\\|\)\\)")
+  "The regexp used by `find-function' to search for a structure definition.
+
+Note it must contain a `%s' at the place where XEmacs should insert the
+structure name."
+  :type 'regexp
+  :group 'find-function)
+
 (defvar find-function-regexp-alist
   '((nil . find-function-regexp)
     (defvar . find-variable-regexp)
-    (defface . find-face-regexp))
+    (defface . find-face-regexp)
+    (defstruct . find-function-struct-regexp))
   "Alist mapping definition types into regexp variables.
 Each regexp variable's value should actually be a format string
 to be used to substitute the desired symbol name into the regexp.")
@@ -155,6 +171,72 @@ See the functions `find-function' and `find-variable'."
 
 ;;; Functions:
 
+(defun find-function-struct-function-p (symbol)
+  "Return non-nil if SYMBOL names a function defined by `defstruct'.
+
+This includes the constructor, the copy function, and the associated
+predicate. If you would like to check for the slot accessor functions, see
+`find-function-struct-accessor-p'.
+
+The actual non-nil value returned is the symbol name of the structure type."
+  (when (symbolp symbol)
+    (let* ((symbol-name (symbol-name symbol)) (length (length symbol-name))
+           struct-symbol)
+      (cond
+        ((and (not (mismatch "make-" symbol-name
+                             :end2 (min (length "make-") length)))
+              (setq struct-symbol
+                    (intern-soft (subseq symbol-name (length "make-"))))
+              (get struct-symbol 'cl-struct-slots))
+         struct-symbol)
+        ((and (not (mismatch "copy-" symbol-name
+                             :end2 (min (length "copy-") length)))
+              (setq struct-symbol
+                    (intern-soft (subseq symbol-name (length "copy-"))))
+              (get struct-symbol 'cl-struct-slots))
+         struct-symbol)
+        ((and (not (mismatch "-p" symbol-name
+                             :start2 (max (- length (length "-p")) 0)))
+              (setq struct-symbol
+                    (intern-soft (subseq symbol-name 0 (- length
+                                                          (length "-p")))))
+              (get struct-symbol 'cl-struct-slots))
+         struct-symbol)
+        ((and (not (mismatch "p" symbol-name
+                             :start2 (max (- length (length "p")) 0)))
+              (setq struct-symbol
+                    (intern-soft (subseq symbol-name 0 (- length
+                                                          (length "p")))))
+              (get struct-symbol 'cl-struct-slots))
+         struct-symbol)))))
+
+(defun find-function-struct-accessor-p (symbol)
+  "Return non-nil if SYMBOL names a slot accessor defined by `defstruct'.
+
+A slot accessor is a function usually named `NAME-SLOT' where NAME is the
+name of the structure, and SLOT is an element within that structure
+specified in the `defstruct' call.
+
+The actual non-nil value returned is the symbol name of the structure
+type.  A second, multiple value (see `values', `multiple-value-setq') is
+the symbol name of the structure's slot."
+  (when (symbolp symbol)
+    (let* ((symbol-name (symbol-name symbol)) struct-symbol slot-symbol
+           (position (position ?- symbol-name :from-end t)))
+      (while position
+        (if (and (setq struct-symbol (intern-soft
+                                      (subseq symbol-name 0 position)))
+                 (assq (setq slot-symbol 
+                             (intern (subseq symbol-name
+					     (+ position (length "-")))))
+                       (get struct-symbol 'cl-struct-slots)))
+            (setq position nil)
+          (setq struct-symbol nil
+                slot-symbol nil
+                position (position ?- symbol-name :from-end t
+                                   :end position))))
+      (values struct-symbol slot-symbol))))
+
 ;; XEmacs omission: Emacs has find-library and supporting friends here.  We
 ;; have the equivalent in lib-complete.el in core. 
 
@@ -178,25 +260,16 @@ defined in C.")
 (defun find-function-C-source (fun-or-var file type)
   "Find the source location where SUBR-OR-VAR is defined in FILE.
 TYPE should be nil to find a function, or `defvar' to find a variable."
-  (unless (and find-function-C-source-directory
-	       (file-readable-p find-function-C-source-directory))
+  (unless find-function-C-source-directory
     (setq find-function-C-source-directory
-	  (read-directory-name "XEmacs C source dir: " nil nil t)))
+	  (read-directory-name
+           "XEmacs C source (normally `src/' under the repository): "
+           nil nil t)))
   (setq file (expand-file-name file find-function-C-source-directory))
-  (or (file-readable-p file)
-      (equal (file-name-directory file) find-function-C-source-directory)
-      (setq file (expand-file-name (file-name-nondirectory file)
-                                   find-function-C-source-directory)))
   (unless (file-readable-p file)
-    (error "The C source file %s is not available"
-	   (file-name-nondirectory file)))
+    (error 'file-error "Not a readable file" file))
   (unless type
     (setq fun-or-var (indirect-function fun-or-var)))
-  ;; Versions of XEmacs without `subr-name' shouldn't return C filenames
-  ;; from `symbol-file'.
-  (assert (fboundp 'subr-name) 
-	  t
-	  "This code needs `subr-name', and shouldn't be called without it.")
   (with-current-buffer (find-file-noselect file)
     (goto-char (point-min))
     (unless (re-search-forward
@@ -213,7 +286,8 @@ TYPE should be nil to find a function, or `defvar' to find a variable."
 					fun-or-var)))
 		       "\""))
 	     nil t)
-      (error "Can't find source for %s" fun-or-var))
+      (error 'search-failed "Cannot find symbol definition in source"
+	     fun-or-var (or type 'function)))
     (cons (current-buffer) (match-beginning 0))))
 
 ;;;###autoload
@@ -224,45 +298,93 @@ Otherwise, TYPE specifies the kind of definition,
 and it is interpreted via `find-function-regexp-alist'.
 The search is done in the source for library LIBRARY."
   (if (null library)
-      (error "Don't know where `%s' is defined" symbol))
+      (error 'search-failed 
+             "Don't know where symbol is defined" symbol))
   ;; We deviate significantly from Emacs here, due to our distinct
   ;; find-library implementations.
-  (if (string-match "^\\(.*\\.c\\)$" library)
-      (find-function-C-source symbol (match-string 1 library) type)
-    (if (string-match "\\.el\\(c\\)\\'" library)
-	(setq library (substring library 0 (match-beginning 1))))
+  (if (not (mismatch ".c" library :start2 (max (- (length library)
+                                                  (length ".c")) 0)))
+      (find-function-C-source symbol library type)
+    (if (not (mismatch ".elc" library :start2 (max (- (length library)
+                                                      (length ".elc")) 0)))
+	(setq library (substring library 0 -1)))
     (let* ((path find-function-source-path)
 	   (filename (if (file-exists-p library)
 			 library
-		       ;; use `file-name-sans-extension' here? (if it gets
-		       ;; fixed)
-		       (if (string-match "\\(\\.el\\)\\'" library)
-			   (setq library (substring library 0
-						    (match-beginning 1))))
-		       (or (locate-library (concat library ".el") t path)
-			   (locate-library library t path)))))
+		       (or (locate-library (concat 
+                                            (file-name-sans-extension library)
+                                            ".el") t path)
+			   (locate-library (file-name-sans-extension library)
+                                           t path)))))
       (if (not filename)
-	  (error "The library \"%s\" is not in the path." library))
+          (apply #'error 'file-error
+                 (cond
+                   ((and filename (file-name-absolute-p filename))
+                    `("No such file or directory" ,filename))
+                   ((and library (file-name-absolute-p library))
+                    `("No such file or directory" ,library))
+                   (find-function-source-path
+                    `("Cannot find in `find-function-source-path'" ,library))
+                   (t `("Cannot find in `load-path'" ,library)))))
       (with-current-buffer (find-file-noselect filename)
 	(save-match-data
-	  (let ((regexp (format (if type
-				    find-variable-regexp
-				  find-function-regexp)
-				(regexp-quote (symbol-name symbol))))
-		(case-fold-search))
+	  (let* ((symbol-name (symbol-name symbol))
+                 (regexp (symbol-value
+                          (cdr (assq type find-function-regexp-alist))))
+                 case-fold-search struct-symbol slot-symbol sexp)
 	    (with-syntax-table emacs-lisp-mode-syntax-table
 	      (goto-char (point-min))
-	      (if (or (re-search-forward regexp nil t)
-		      (re-search-forward
-		       (concat "^([^ ]+" find-function-space-re "['(]"
-			       (regexp-quote (symbol-name symbol))
-			       "\\_>")
-		       nil t))
-		  (progn
-		    (beginning-of-line)
-		    (cons (current-buffer) (point)))
-		(error "Cannot find definition of `%s' in library `%s'"
-		       symbol library)))))))))
+              (labels
+                  ((find-function-splice-regexp (regexp symbol-name)
+                     (let ((search (search "%s" regexp)))
+                       (if search
+                           (concat (subseq regexp 0 search)
+                                   (regexp-quote symbol-name)
+                                   (subseq regexp (+ search (length "%s"))))
+                         regexp))))
+                (cond
+                  ((re-search-forward
+                    (find-function-splice-regexp regexp symbol-name) nil t)
+                   (cons (current-buffer) (match-beginning 0)))
+                  ((re-search-forward (concat "^([^ ]+" find-function-space-re
+                                              "['(]" (regexp-quote symbol-name)
+                                              "\\_>")
+                                      nil t)
+                   (cons (current-buffer) (match-beginning 0)))
+                  ((and (not type)
+                        (setq struct-symbol
+                              (find-function-struct-function-p symbol))
+                        (re-search-forward
+                         (find-function-splice-regexp
+                          find-function-struct-regexp
+                          (symbol-name struct-symbol)) nil t))
+                   (cons (current-buffer) (match-beginning 0)))
+                  ((and (not type)
+                        (multiple-value-setq (struct-symbol slot-symbol)
+                          (find-function-struct-accessor-p symbol))
+                        (re-search-forward (find-function-splice-regexp
+                                            find-function-struct-regexp
+                                            (symbol-name struct-symbol))
+                                           nil t))
+                   (goto-char (match-beginning 0))
+                   (save-restriction
+                     (narrow-to-region (1+ (point)) (1- (scan-sexps (point) 1)))
+                     (goto-char (scan-sexps (point) 2)) ;; Past the defstruct,
+                     ;; past the name.
+                     ;; Find the slot.
+                     (while (and (setq sexp (read (current-buffer)))
+                                 (not (eq sexp slot-symbol))
+                                 (not (eq (car-safe sexp) slot-symbol))))
+                     (cons (current-buffer)
+                           (if sexp
+                               (scan-sexps (point) -1)
+                             ;; Didn't find the slot, return the beginning
+                             ;; of the (defstruct ..) sexp.
+                             (match-beginning 0)))))
+                  (t
+                   (error 'search-failed
+                          "Cannot find symbol definition in library"
+                          symbol library)))))))))))
 
 ;;;###autoload
 (defun find-function-noselect (function)
@@ -275,10 +397,8 @@ not selected.
 If the file where FUNCTION is defined is not known, then it is
 searched for in `find-function-source-path' if non nil, otherwise
 in `load-path'."
-  (if (not function)
-      (error "You didn't specify a function"))
-  (let ((def (symbol-function function))
-	aliases)
+  (unless function (error 'search-failed "You didn't specify a function"))
+  (let ((def (symbol-function function)) aliases)
     (while (symbolp def)
       (or (eq def function)
 	  (if aliases
@@ -294,9 +414,8 @@ in `load-path'."
     (let ((library
 	   (cond ((eq (car-safe def) 'autoload)
 		  (nth 1 def))
-		 ((if (function-allows-args 'symbol-file 2)
-		      (symbol-file function 'defun)
-		    (symbol-file function)))
+		 ((apply #'symbol-file function 
+                         (if (function-allows-args 'symbol-file 2) '(defun))))
 		 ;; XEmacs addition: function annotations
 		 ((fboundp 'compiled-function-annotation)
 		  (cond ((compiled-function-p def)
@@ -306,13 +425,6 @@ in `load-path'."
 			 (and (compiled-function-p (cdr def))
 			      (file-name-sans-extension
 			       (compiled-function-annotation (cdr def))))))))))
-      ;; XEmacs difference: check for primitive functions a bit differently
-      ;; XEmacs; move this after the symbol-file check, which can now return
-      ;; the place in C where the function is.
-      (and (null library) (subrp (symbol-function function))
-	   (if aliases
-	       (error "%s which is a primitive function" aliases)
-	     (error "%s is a primitive function" function)))
       (find-function-search-for-symbol function nil library))))
 
 ;; XEmacs change: these functions are defined in help.el
@@ -415,9 +527,9 @@ The library where VARIABLE is defined is searched for in FILE or
 `find-function-source-path', if non nil, otherwise in `load-path'."
   (if (not variable)
       (error "You didn't specify a variable"))
-  (let ((library (or file (if (function-allows-args 'symbol-file 2)
-			      (symbol-file variable 'defvar)
-			    (symbol-file variable)))))
+  (let ((library (or file (apply #'symbol-file variable 
+                                 (if (function-allows-args 'symbol-file 2)
+                                     '(defvar))))))
     (unless (and (null library) (built-in-variable-type variable))
       (error "%s is a primitive variable" variable))
     (find-function-search-for-symbol variable 'variable library)))
@@ -467,10 +579,9 @@ The library where SYMBOL is defined is searched for in FILE or
       (error "You didn't specify a symbol"))
   (if (null type)
       (find-function-noselect symbol)
-    (let ((library (or file 
-		       (if (function-allows-args 'symbol-file 2)
-			   (symbol-file symbol type)
-			 (symbol-file symbol)))))
+    (let ((library (or file (apply #'symbol-file symbol 
+                                   (if (function-allows-args 'symbol-file 2)
+                                       (list type))))))
       (find-function-search-for-symbol symbol type library))))
 
 ;; RMS says: 

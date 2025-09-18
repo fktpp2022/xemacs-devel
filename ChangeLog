@@ -1,3 +1,27 @@
+2025-09-18  Aidan Kehoe  <kehoea@parhasard.net>
+
+	Add support for finding structure accessors, constructors, copy
+	functions and predicate to find-func.el.
+
+	* find-func.el (cl):
+	Require this for the sake of #'labels, #'multiple-value-setq. Add
+	compatibility code so this works for 21.4.
+	* find-func.el (find-function-struct-regexp): New. Regexp to find
+	a #'defstruct call.
+	* find-func.el (find-function-struct-function-p): New.
+	* find-func.el (find-function-struct-accessor-p): New.
+	* find-func.el (find-function-C-source):
+	Give a clearer message when prompting for the C source
+	directory. Give structured errors.
+	* find-func.el (find-function-search-for-symbol):
+	Give structured errors. No need to use the regexp infrastructure
+	when changing ".elc" to ".el" in the relevant file name.
+	* find-func.el (find-function-noselect): Give structured
+	errors. Call #'symbol-file in a cleaner way.
+	* find-func.el (find-variable-noselect):
+	Call #'symbol-file in a cleaner way.
+	* find-func.el (find-definition-noselect): Ditto.
+
 2025-06-05  Alan Mackenzie  <acm@muc.de>
 
 	* patcher/Makefile:
